@@ -48,6 +48,156 @@ export function DashboardPage() {
   }, [])
 
 
+  const isAdmin = user?.role === 'admin'
+
+  if (!isAdmin) {
+    return (
+      <div className="space-y-6 max-w-5xl mx-auto">
+        <div className="relative rounded-3xl bg-gradient-to-r from-[#0e6f5c] via-[#094d40] to-[#161925] p-6 sm:p-8 overflow-hidden shadow-2xl">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-teal-200 border border-white/15">
+                Área do Integrante
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Olá, {user?.name}!
+              </h1>
+              <p className="text-sm text-teal-100/90 max-w-xl">
+                Confira abaixo todos os shows agendados com datas, horários de chegada, passagem de som, mapa e repertório.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/agenda">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  leftIcon={<Calendar className="w-4 h-4 text-[#0e6f5c]" />}
+                  className="!bg-white !text-[#0e6f5c] hover:!bg-teal-50 font-bold shadow-lg border-0"
+                >
+                  Ver Calendário
+                </Button>
+              </Link>
+              <Link to="/repertorio">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  className="bg-white/10 hover:bg-white/20 border border-white/20 text-white backdrop-blur-md"
+                >
+                  Repertório &amp; Letras
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-white">Shows Agendados ({eventos.length})</h2>
+              <p className="text-xs text-slate-400">
+                Logística completa: chegada, passagem de som, início do show, local e repertório
+              </p>
+            </div>
+          </div>
+
+          {eventos.length === 0 ? (
+            <div className="text-center py-10 text-slate-400 text-sm">
+              Nenhum show cadastrado ainda.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {eventos.map((event) => (
+                <div
+                  key={event.id}
+                  className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-teal-500/30 transition-all space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-base font-bold text-white">{event.titulo}</span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/20 capitalize">
+                        {event.tipoEvento.replace('_', ' ')}
+                      </span>
+                    </div>
+                    <span
+                      className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                        event.status === 'confirmado'
+                          ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                          : 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                      }`}
+                    >
+                      {event.status === 'confirmado' ? 'Confirmado' : event.status === 'orcamento' ? 'Em negociação' : event.status}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs text-slate-300">
+                    <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                      <span className="text-[10px] text-slate-500 block">Data</span>
+                      <strong className="text-white">
+                        {new Date(event.data + 'T00:00:00').toLocaleDateString('pt-BR')}
+                      </strong>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                      <span className="text-[10px] text-slate-500 block">Chegada / Montagem</span>
+                      <strong className="text-white">{event.horarioMontagem}</strong>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                      <span className="text-[10px] text-slate-500 block">Passagem de Som</span>
+                      <strong className="text-white">{event.horarioPassagemSom}</strong>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-slate-900 border border-slate-800">
+                      <span className="text-[10px] text-slate-500 block">Início / Duração</span>
+                      <strong className="text-teal-300">
+                        {event.horarioInicioShow} ({Math.round((event.tempoShowMinutos || 180) / 60 * 10) / 10}h)
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 pt-1">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="flex items-center gap-1 text-slate-300">
+                        <MapPin className="w-3.5 h-3.5 text-teal-400" />
+                        {event.localNome}{event.cidade ? ` (${event.cidade})` : ''}
+                      </span>
+                      <span>
+                        Consumação: <strong className="text-slate-200">{event.temConsumacao ? 'Sim' : 'Não'}</strong>
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {event.linkMapa && (
+                        <a
+                          href={event.linkMapa}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold"
+                        >
+                          <MapPin className="w-3.5 h-3.5" />
+                          Abrir Mapa
+                        </a>
+                      )}
+                      {event.repertorioPdfUrl && (
+                        <a
+                          href={event.repertorioPdfUrl}
+                          download={event.repertorioPdfNome || 'repertorio-show.pdf'}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-500/15 border border-teal-500/30 text-teal-300 hover:bg-teal-500/25 font-semibold"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          {event.repertorioPdfNome || 'Repertório PDF'}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   const faturamentoTotal = eventos.reduce((acc, curr) => acc + (curr.cacheTotal || 0), 0)
   const patrimonioSom = equipamentos.reduce((acc, curr) => acc + (curr.valorPago || 0), 0)
   const musicosPalco = musicos.filter((m) => m.categoria === 'musico').length

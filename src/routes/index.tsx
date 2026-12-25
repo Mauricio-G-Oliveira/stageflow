@@ -34,9 +34,9 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
 // Public-only Route wrapper: redirects already logged-in users away from /login
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated } = useAuth()
   if (isAuthenticated) {
-    return <Navigate to={user?.role === 'admin' ? '/' : '/agenda'} replace />
+    return <Navigate to="/" replace />
   }
   return <>{children}</>
 }
@@ -63,7 +63,7 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route path="/" element={<AdminRoute><DashboardPage /></AdminRoute>} />
+        <Route path="/" element={<DashboardPage />} />
         <Route path="/agenda" element={<AgendaPage />} />
         <Route path="/eventos" element={<AdminRoute><EventosPage /></AdminRoute>} />
         <Route path="/musicos" element={<AdminRoute><MusicosPage /></AdminRoute>} />
@@ -77,7 +77,7 @@ export function AppRoutes() {
       </Route>
 
       {/* Fallback route */}
-      <Route path="*" element={<Navigate to="/agenda" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

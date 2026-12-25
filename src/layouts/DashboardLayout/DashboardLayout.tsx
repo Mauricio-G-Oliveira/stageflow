@@ -46,10 +46,10 @@ export function DashboardLayout() {
   const allNavItems = [
     {
       to: '/',
-      label: 'Dashboard',
+      label: isAdmin ? 'Dashboard' : 'Início / Shows',
       icon: LayoutDashboard,
       end: true,
-      adminOnly: true,
+      adminOnly: false,
     },
     {
       to: '/agenda',

@@ -622,6 +622,95 @@ export function AgendaPage() {
         </div>
       </div>
 
+      {/* Lista completa de todos os shows agendados (independe do mês/dia selecionado no calendário) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
+              <CalendarIcon className="w-4 h-4 text-teal-400" />
+              Todos os Shows na Agenda ({eventos.length})
+            </h2>
+            <p className="text-xs text-slate-400">
+              Clique em qualquer show para abrir os detalhes completos no calendário acima.
+            </p>
+          </div>
+        </div>
+
+        {eventos.length === 0 ? (
+          <p className="text-sm text-slate-500 text-center py-6">
+            Nenhum show cadastrado na agenda ainda.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {eventos.map((evt) => (
+              <div
+                key={evt.id}
+                onClick={() => {
+                  setSelectedDate(evt.data)
+                  setCurrentMonth(new Date(evt.data + 'T12:00:00'))
+                }}
+                className={`cursor-pointer p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                  selectedDate === evt.data
+                    ? 'bg-teal-500/10 border-teal-500/50'
+                    : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                }`}
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-white">{evt.titulo}</span>
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/20">
+                      {new Date(evt.data + 'T00:00:00').toLocaleDateString('pt-BR')}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                    <span className="flex items-center gap-1 text-slate-300">
+                      <Clock className="w-3.5 h-3.5 text-teal-400" />
+                      Chegada {evt.horarioMontagem} • Passagem {evt.horarioPassagemSom} • Show {evt.horarioInicioShow}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                      {evt.localNome}{evt.cidade ? ` (${evt.cidade})` : ''}
+                    </span>
+                    <span>
+                      Consumação: <strong className="text-slate-200">{evt.temConsumacao ? 'Sim' : 'Não'}</strong>
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
+                  {evt.linkMapa && (
+                    <a
+                      href={evt.linkMapa}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 text-[11px] font-semibold"
+                    >
+                      <MapPin className="w-3 h-3" />
+                      Mapa
+                    </a>
+                  )}
+                  {evt.repertorioPdfUrl && (
+                    <a
+                      href={evt.repertorioPdfUrl}
+                      download={evt.repertorioPdfNome || 'repertorio-show.pdf'}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-500/15 border border-teal-500/30 text-teal-300 text-[11px] font-semibold"
+                    >
+                      <FileText className="w-3 h-3" />
+                      PDF do Show
+                    </a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* MODAL: Criar / Editar Evento */}
       {isModalOpen && (
         <div
