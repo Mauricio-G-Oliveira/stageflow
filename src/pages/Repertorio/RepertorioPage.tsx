@@ -13,10 +13,17 @@ import {
   Eye,
   FileCheck,
   Play,
+  Maximize2,
+  Monitor,
+  Pencil,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import type { Musica, NovaMusicaPayload, DocumentoAnexo } from '../../types/repertorio'
-import { repertorioService, type RepertorioPdfGeral } from '../../services/repertorioService'
+import {
+  repertorioService,
+  type RepertorioPdfGeral,
+  type StageSetlistData,
+} from '../../services/repertorioService'
 import { parseDocxToText } from '../../utils/documentParser'
 import { VisualizadorDocumento } from './VisualizadorDocumento'
 import { Button } from '../../components/Button/Button'
@@ -27,6 +34,13 @@ export function RepertorioPage() {
   const isAdmin = user?.role === 'admin'
   const [musicas, setMusicas] = useState<Musica[]>([])
   const [generalPdf, setGeneralPdf] = useState<RepertorioPdfGeral | null>(null)
+  const [stageSetlist, setStageSetlist] = useState<StageSetlistData>({ folha1: '', folha2: '' })
+  const [stageModeOpen, setStageModeOpen] = useState(false)
+  const [stageSheet, setStageSheet] = useState<'1' | '2' | 'both'>('1')
+  const [stageFontSize, setStageFontSize] = useState<'sm' | 'md' | 'lg'>('md')
+  const [isEditingStageSetlist, setIsEditingStageSetlist] = useState(false)
+  const [folha1Draft, setFolha1Draft] = useState('')
+  const [folha2Draft, setFolha2Draft] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedGenero, setSelectedGenero] = useState<string>('todos')
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -59,11 +73,61 @@ export function RepertorioPage() {
     const list = await repertorioService.listarTodas()
     setMusicas(list)
     setGeneralPdf(repertorioService.getGeneralPdf())
+    setStageSetlist(repertorioService.getStageSetlist())
   }
 
   useEffect(() => {
     loadData()
   }, [])
+
+  useEffect(() => {
+    if (!stageModeOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStageModeOpen(false)
+      if (e.key === '1' || e.key === 'ArrowLeft') setStageSheet('1')
+      if (e.key === '2' || e.key === 'ArrowRight') setStageSheet('2')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [stageModeOpen])
+
+  const handleOpenEditStageSetlist = () => {
+    setFolha1Draft(stageSetlist.folha1)
+    setFolha2Draft(stageSetlist.folha2)
+    setIsEditingStageSetlist(true)
+  }
+
+  const handleSaveStageSetlist = async (e: FormEvent) => {
+    e.preventDefault()
+    const saved = await repertorioService.saveStageSetlist({
+      folha1: folha1Draft,
+      folha2: folha2Draft,
+    })
+    setStageSetlist(saved)
+    setIsEditingStageSetlist(false)
+    setNotification('Setlist de Palco (Folha 1 e Folha 2) salvo!')
+    setTimeout(() => setNotification(null), 3500)
+  }
+
+  const parseBlocks = (raw: string) => {
+    const lines = raw.split('\n').map((l) => l.trim()).filter(Boolean)
+    const blocks: Array<{ title: string; songs: string[] }> = []
+    let current: { title: string; songs: string[] } | null = null
+
+    for (const line of lines) {
+      if (/^bloco\b/i.test(line)) {
+        current = { title: line, songs: [] }
+        blocks.push(current)
+      } else {
+        if (!current) {
+          current = { title: 'REPERTÓRIO', songs: [] }
+          blocks.push(current)
+        }
+        current.songs.push(line)
+      }
+    }
+    return blocks
+  }
 
   const readFileAsDataUrl = (file: File): Promise<string> =>
     new Promise((resolve, reject) => {
@@ -338,6 +402,54 @@ export function RepertorioPage() {
                 </button>
               )}
             </>
+          )}
+        </div>
+      </div>
+
+      {/* Modo Palco (Folha 1 & Folha 2 para TV / Monitor / Tablet no palco) */}
+      <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+            <Monitor className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-white">Modo Palco — Setlist por Blocos (Folha 1 &amp; Folha 2)</h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Ideal para espelhar em TV, monitor ou tablet no palco, com troca rápida entre Folha 1 e Folha 2 (ou as 2 lado a lado).
+            </p>
+            <p className="text-xs text-amber-300 font-medium mt-1">
+              {stageSetlist.folha1.trim() || stageSetlist.folha2.trim()
+                ? `Folha 1: ${parseBlocks(stageSetlist.folha1).length} bloco(s) • Folha 2: ${parseBlocks(stageSetlist.folha2).length} bloco(s)`
+                : 'Nenhum bloco cadastrado ainda — cole as duas folhas para usar no palco.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {(stageSetlist.folha1.trim() || stageSetlist.folha2.trim()) && (
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<Maximize2 className="w-3.5 h-3.5" />}
+              onClick={() => {
+                setStageSheet(stageSetlist.folha1.trim() ? '1' : '2')
+                setStageModeOpen(true)
+              }}
+            >
+              Abrir Modo Palco (Tela Cheia)
+            </Button>
+          )}
+          {isAdmin && (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Pencil className="w-3.5 h-3.5" />}
+              onClick={handleOpenEditStageSetlist}
+            >
+              {stageSetlist.folha1.trim() || stageSetlist.folha2.trim()
+                ? 'Editar Folha 1 / 2'
+                : 'Colar Folha 1 / 2'}
+            </Button>
           )}
         </div>
       </div>
@@ -667,6 +779,220 @@ export function RepertorioPage() {
           textoConteudo={viewingDoc.textoConteudo}
           onClose={() => setViewingDoc(null)}
         />
+      )}
+
+      {/* Modal: Editar Folha 1 e Folha 2 do Modo Palco */}
+      {isEditingStageSetlist && isAdmin && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsEditingStageSetlist(false)
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[84vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <Monitor className="w-4 h-4 text-amber-400" />
+                  Editar Setlist de Palco (Folha 1 &amp; Folha 2)
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Cole o texto de cada folha. Linhas que começam com <strong>BLOCO</strong> viram títulos destacados automaticamente!
+                </p>
+              </div>
+              <button
+                onClick={() => setIsEditingStageSetlist(false)}
+                className="text-slate-400 hover:text-white p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveStageSetlist} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold text-teal-300 mb-1.5">
+                    Folha 1 (Blocos iniciais)
+                  </label>
+                  <textarea
+                    rows={12}
+                    value={folha1Draft}
+                    onChange={(e) => setFolha1Draft(e.target.value)}
+                    placeholder={'BLOCO The Best\nLeads to Madness (01)\nThe Best (02)\n\nBLOCO Break Free\nI Want to Break Free (10)'}
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs font-mono focus:ring-2 focus:ring-[#0e6f5c] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-amber-300 mb-1.5">
+                    Folha 2 (Blocos finais)
+                  </label>
+                  <textarea
+                    rows={12}
+                    value={folha2Draft}
+                    onChange={(e) => setFolha2Draft(e.target.value)}
+                    placeholder={'BLOCO 80s Dance\nKarma Chameleon (36)\nFootloose (37)\n\nBLOCO 19 (FINAL)\nThe Final Countdown (34)'}
+                    className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs font-mono focus:ring-2 focus:ring-[#0e6f5c] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="sticky bottom-0 bg-slate-900 flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+                <Button variant="outline" size="sm" type="button" onClick={() => setIsEditingStageSetlist(false)}>
+                  Cancelar
+                </Button>
+                <Button variant="primary" size="sm" type="submit">
+                  Salvar Folhas de Palco
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Modo Palco (TV / Monitor / Tablet) */}
+      {stageModeOpen && (
+        <div className="fixed inset-0 z-[100] bg-black text-white flex flex-col">
+          {/* Top Stage Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 bg-slate-950 border-b border-slate-800">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setStageSheet('1')}
+                className={`px-4 py-2 rounded-xl text-sm font-extrabold transition-all ${
+                  stageSheet === '1'
+                    ? 'bg-[#0e6f5c] text-white shadow-lg'
+                    : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
+                }`}
+              >
+                Folha 1
+              </button>
+              <button
+                type="button"
+                onClick={() => setStageSheet('2')}
+                className={`px-4 py-2 rounded-xl text-sm font-extrabold transition-all ${
+                  stageSheet === '2'
+                    ? 'bg-amber-600 text-white shadow-lg'
+                    : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
+                }`}
+              >
+                Folha 2
+              </button>
+              <button
+                type="button"
+                onClick={() => setStageSheet('both')}
+                className={`hidden sm:inline-flex px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+                  stageSheet === 'both'
+                    ? 'bg-indigo-600 text-white shadow-lg'
+                    : 'bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800'
+                }`}
+              >
+                2 Folhas (Lado a Lado)
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center rounded-xl bg-slate-900 border border-slate-800 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setStageFontSize('sm')}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${stageFontSize === 'sm' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}
+                >
+                  A-
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStageFontSize('md')}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${stageFontSize === 'md' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}
+                >
+                  A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStageFontSize('lg')}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${stageFontSize === 'lg' ? 'bg-slate-700 text-white' : 'text-slate-400'}`}
+                >
+                  A+
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setStageModeOpen(false)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 hover:bg-red-500/25 text-xs font-bold"
+              >
+                <X className="w-4 h-4" />
+                Sair (Esc)
+              </button>
+            </div>
+          </div>
+
+          {/* Stage Content */}
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+            <div className={`grid gap-6 ${stageSheet === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+              {(stageSheet === '1' || stageSheet === 'both') && (
+                <div className="space-y-3">
+                  {stageSheet === 'both' && (
+                    <div className="text-xs font-extrabold uppercase tracking-widest text-teal-400 border-b border-teal-500/30 pb-1">
+                      Folha 1
+                    </div>
+                  )}
+                  <div className={stageSheet === 'both' ? 'columns-1 sm:columns-2 gap-4 space-y-3' : 'columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-4'}>
+                    {parseBlocks(stageSetlist.folha1).map((blk, idx) => (
+                      <div key={idx} className="break-inside-avoid rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
+                        <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-teal-300 border-l-4 border-teal-400 pl-2">
+                          {blk.title}
+                        </div>
+                        <ul className="space-y-1 pl-2">
+                          {blk.songs.map((song, sIdx) => (
+                            <li
+                              key={sIdx}
+                              className={`font-semibold text-white leading-snug ${
+                                stageFontSize === 'sm' ? 'text-sm' : stageFontSize === 'lg' ? 'text-xl' : 'text-base'
+                              }`}
+                            >
+                              {song.replace(/\(([^)]+)\)/g, ' · [$1]')}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {(stageSheet === '2' || stageSheet === 'both') && (
+                <div className="space-y-3">
+                  {stageSheet === 'both' && (
+                    <div className="text-xs font-extrabold uppercase tracking-widest text-amber-400 border-b border-amber-500/30 pb-1">
+                      Folha 2
+                    </div>
+                  )}
+                  <div className={stageSheet === 'both' ? 'columns-1 sm:columns-2 gap-4 space-y-3' : 'columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-4'}>
+                    {parseBlocks(stageSetlist.folha2).map((blk, idx) => (
+                      <div key={idx} className="break-inside-avoid rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
+                        <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-300 border-l-4 border-amber-400 pl-2">
+                          {blk.title}
+                        </div>
+                        <ul className="space-y-1 pl-2">
+                          {blk.songs.map((song, sIdx) => (
+                            <li
+                              key={sIdx}
+                              className={`font-semibold text-white leading-snug ${
+                                stageFontSize === 'sm' ? 'text-sm' : stageFontSize === 'lg' ? 'text-xl' : 'text-base'
+                              }`}
+                            >
+                              {song.replace(/\(([^)]+)\)/g, ' · [$1]')}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

@@ -4,12 +4,20 @@ import { apiRequest } from './apiClient'
 const STORAGE_KEY = 'stageflow_repertorio_v3'
 const GENERAL_PDF_KEY = 'stageflow_repertorio_pdf_geral_v1'
 const GENERAL_PDF_MARKER = '__REPERTORIO_GERAL_PDF__'
+const STAGE_SETLIST_KEY = 'stageflow_repertorio_palco_v1'
+const STAGE_SETLIST_MARKER = '__REPERTORIO_PALCO_SETLIST__'
 
 export interface RepertorioPdfGeral {
   id?: string
   nome: string
   dataUrl: string
   atualizadoEm: string
+}
+
+export interface StageSetlistData {
+  folha1: string
+  folha2: string
+  atualizadoEm?: string
 }
 
 interface BackendMusica {
@@ -142,6 +150,47 @@ class RepertorioService {
     }
   }
 
+  getStageSetlist(): StageSetlistData {
+    try {
+      const raw = localStorage.getItem(STAGE_SETLIST_KEY)
+      if (raw) return JSON.parse(raw) as StageSetlistData
+    } catch {
+      // ignore
+    }
+    return { folha1: '', folha2: '' }
+  }
+
+  async saveStageSetlist(data: { folha1: string; folha2: string }): Promise<StageSetlistData> {
+    const saved: StageSetlistData = {
+      folha1: data.folha1,
+      folha2: data.folha2,
+      atualizadoEm: new Date().toISOString(),
+    }
+    localStorage.setItem(STAGE_SETLIST_KEY, JSON.stringify(saved))
+    try {
+      const all = await apiRequest<BackendMusica[]>('/repertorio')
+      const existing = all.find((m) => m.titulo === STAGE_SETLIST_MARKER)
+      const payload = {
+        titulo: STAGE_SETLIST_MARKER,
+        artista: 'STAGEFLOW_SYSTEM',
+        tom: '-',
+        genero: 'SETLIST',
+        documentoNome: 'Setlist de Palco',
+        documentoTipo: 'txt',
+        documentoConteudoTexto: JSON.stringify(saved),
+        ativa: false,
+      }
+      if (existing) {
+        await apiRequest(`/repertorio/${existing.id}`, { method: 'PUT', data: payload })
+      } else {
+        await apiRequest('/repertorio', { method: 'POST', data: payload })
+      }
+    } catch (e) {
+      console.warn('Falha ao sincronizar Setlist de Palco com servidor:', e)
+    }
+    return saved
+  }
+
   async listarTodas(): Promise<Musica[]> {
     try {
       const data = await apiRequest<BackendMusica[]>('/repertorio')
@@ -160,7 +209,14 @@ class RepertorioService {
         localStorage.removeItem(GENERAL_PDF_KEY)
       }
 
-      const songs = data.filter((m) => m.titulo !== GENERAL_PDF_MARKER).map(fromBackend)
+      const stageMarker = data.find((m) => m.titulo === STAGE_SETLIST_MARKER)
+      if (stageMarker && stageMarker.documentoConteudoTexto) {
+        localStorage.setItem(STAGE_SETLIST_KEY, stageMarker.documentoConteudoTexto)
+      }
+
+      const songs = data
+        .filter((m) => m.titulo !== GENERAL_PDF_MARKER && m.titulo !== STAGE_SETLIST_MARKER)
+        .map(fromBackend)
       this.setStorage(songs)
       return songs
     } catch (e) {
