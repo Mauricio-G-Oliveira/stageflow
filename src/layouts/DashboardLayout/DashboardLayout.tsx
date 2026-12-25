@@ -41,62 +41,76 @@ export function DashboardLayout() {
     navigate('/login')
   }
 
-  const navItems = [
+  const isAdmin = user?.role === 'admin'
+
+  const allNavItems = [
     {
       to: '/',
       label: 'Dashboard',
       icon: LayoutDashboard,
       end: true,
+      adminOnly: true,
     },
     {
       to: '/agenda',
       label: 'Agenda de Shows',
       icon: CalendarDays,
+      adminOnly: false,
     },
     {
       to: '/eventos',
       label: 'Shows & Eventos',
       icon: Calendar,
+      adminOnly: true,
     },
     {
       to: '/musicos',
       label: 'Músicos & Equipe',
       icon: Users2,
+      adminOnly: true,
     },
     {
       to: '/repertorio',
       label: 'Repertório & Letras',
       icon: Music2,
+      adminOnly: false,
     },
     {
       to: '/orcamentos',
       label: 'Orçamentos',
       icon: FileSpreadsheet,
       badge: 'Clientes',
+      adminOnly: true,
     },
     {
       to: '/contratos',
       label: 'Contratos',
       icon: FileText,
+      adminOnly: true,
     },
     {
       to: '/presskit',
       label: 'Press Kit da Banda',
       icon: Sparkles,
       badge: 'Envio',
+      adminOnly: true,
     },
     {
       to: '/equipamentos',
       label: 'Inventário de Som',
       icon: Volume2,
       badge: 'Patrimônio',
+      adminOnly: true,
     },
     {
       to: '/configuracoes',
       label: 'Configurações',
       icon: Settings,
+      adminOnly: true,
     },
   ]
+
+  const navItems = allNavItems.filter((item) => !item.adminOnly || isAdmin)
 
   const userInitials =
     user?.name
@@ -261,9 +275,11 @@ export function DashboardLayout() {
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
               <span className="text-teal-400 font-extrabold">
-                {bandaConfig.nomeBanda || 'Mauricio G. Oliveira'}
+                {bandaConfig.nomeBanda || 'StageFlow'}
               </span>
-              <span className="text-slate-500 font-normal hidden lg:inline">• Gestão da Banda</span>
+              <span className="text-slate-500 font-normal hidden lg:inline">
+                {isAdmin ? '• Gestão da Banda' : '• Área do Integrante'}
+              </span>
             </h2>
           </div>
 
@@ -301,7 +317,15 @@ export function DashboardLayout() {
 
             <div className="text-right">
               <span className="text-xs font-semibold text-white block">{user?.name}</span>
-              <span className="text-[11px] text-slate-400 block">{user?.email}</span>
+              <span className="text-[11px] text-slate-400 block">
+                {!user?.email || user.email.endsWith('@stageflow.local')
+                  ? user?.role === 'admin'
+                    ? 'Administrador'
+                    : user?.role === 'roadie'
+                      ? 'Roadie / Técnico'
+                      : 'Músico'
+                  : user.email}
+              </span>
             </div>
             <div className="w-8 h-8 rounded-lg bg-[#0e6f5c] flex items-center justify-center text-white font-semibold text-xs shadow-sm">
               {userInitials}

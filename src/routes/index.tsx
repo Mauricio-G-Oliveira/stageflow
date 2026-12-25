@@ -23,11 +23,20 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+// Admin-only Route wrapper: musicians and roadies can only access /agenda and /repertorio
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
+  if (user?.role !== 'admin') {
+    return <Navigate to="/agenda" replace />
+  }
+  return <>{children}</>
+}
+
 // Public-only Route wrapper: redirects already logged-in users away from /login
 function PublicOnlyRoute({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to={user?.role === 'admin' ? '/' : '/agenda'} replace />
   }
   return <>{children}</>
 }
@@ -54,21 +63,21 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       >
-        <Route path="/" element={<DashboardPage />} />
+        <Route path="/" element={<AdminRoute><DashboardPage /></AdminRoute>} />
         <Route path="/agenda" element={<AgendaPage />} />
-        <Route path="/eventos" element={<EventosPage />} />
-        <Route path="/musicos" element={<MusicosPage />} />
+        <Route path="/eventos" element={<AdminRoute><EventosPage /></AdminRoute>} />
+        <Route path="/musicos" element={<AdminRoute><MusicosPage /></AdminRoute>} />
         <Route path="/repertorio" element={<RepertorioPage />} />
-        <Route path="/orcamentos" element={<OrcamentosPage />} />
-        <Route path="/contratos" element={<ContratosPage />} />
-        <Route path="/presskit" element={<PressKitPage />} />
-        <Route path="/equipamentos" element={<LocadoraPage />} />
-        <Route path="/locadora" element={<LocadoraPage />} />
-        <Route path="/configuracoes" element={<ConfiguracoesPage />} />
+        <Route path="/orcamentos" element={<AdminRoute><OrcamentosPage /></AdminRoute>} />
+        <Route path="/contratos" element={<AdminRoute><ContratosPage /></AdminRoute>} />
+        <Route path="/presskit" element={<AdminRoute><PressKitPage /></AdminRoute>} />
+        <Route path="/equipamentos" element={<AdminRoute><LocadoraPage /></AdminRoute>} />
+        <Route path="/locadora" element={<AdminRoute><LocadoraPage /></AdminRoute>} />
+        <Route path="/configuracoes" element={<AdminRoute><ConfiguracoesPage /></AdminRoute>} />
       </Route>
 
       {/* Fallback route */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/agenda" replace />} />
     </Routes>
   )
 }
