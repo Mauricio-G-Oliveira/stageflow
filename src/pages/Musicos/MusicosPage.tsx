@@ -12,7 +12,10 @@ import {
   Wrench,
   Users2,
   DollarSign,
+  Copy,
+  Check,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import type { Musico, NovoMusicoPayload, TipoVinculoMusico, CategoriaEquipe } from '../../types/musico'
 import { musicoService } from '../../services/musicoService'
 import { Button } from '../../components/Button/Button'
@@ -40,11 +43,14 @@ const FUNCOES_TECNICAS_SUGESTO = [
 ]
 
 export function MusicosPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [equipe, setEquipe] = useState<Musico[]>([])
   const [activeTab, setActiveTab] = useState<'todos' | 'musico' | 'tecnico'>('todos')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [notification, setNotification] = useState<string | null>(null)
+  const [copiedPixId, setCopiedPixId] = useState<string | null>(null)
 
   // Form State
   const [nome, setNome] = useState('')
@@ -171,25 +177,27 @@ export function MusicosPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="md"
-            leftIcon={<Wrench className="w-4 h-4 text-amber-400" />}
-            onClick={() => handleOpenNewModal('tecnico')}
-            className="border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200"
-          >
-            + Roadie / Técnico
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => handleOpenNewModal('musico')}
-          >
-            + Músico no Palco
-          </Button>
-        </div>
+        {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="secondary"
+              size="md"
+              leftIcon={<Wrench className="w-4 h-4 text-amber-400" />}
+              onClick={() => handleOpenNewModal('tecnico')}
+              className="border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200"
+            >
+              + Roadie / Técnico
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => handleOpenNewModal('musico')}
+            >
+              + Músico no Palco
+            </Button>
+          </div>
+        )}
       </div>
 
       {notification && (
@@ -325,13 +333,31 @@ export function MusicosPage() {
                   </div>
 
                   {member.chavePix && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-400 flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-400 flex items-center gap-1.5 shrink-0">
                         <CreditCard className="w-3.5 h-3.5 text-slate-500" /> PIX:
                       </span>
-                      <span className="font-mono text-slate-200 truncate max-w-[170px]" title={member.chavePix}>
-                        {member.chavePix}
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-slate-200 truncate max-w-[140px]" title={member.chavePix}>
+                          {member.chavePix}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(member.chavePix || '')
+                            setCopiedPixId(member.id)
+                            setTimeout(() => setCopiedPixId(null), 2000)
+                          }}
+                          className="p-1 rounded bg-slate-800 hover:bg-slate-700 text-teal-400 shrink-0"
+                          title="Copiar Chave PIX"
+                        >
+                          {copiedPixId === member.id ? (
+                            <Check className="w-3 h-3 text-emerald-400" />
+                          ) : (
+                            <Copy className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -350,22 +376,24 @@ export function MusicosPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 mt-4 border-t border-slate-800/80">
-                <button
-                  onClick={() => handleEdit(member)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                  title="Editar dados"
-                >
-                  <Edit2 className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => handleDelete(member.id, member.nome)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                  title="Remover integrante"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+              {isAdmin && (
+                <div className="flex items-center justify-end gap-2 pt-4 mt-4 border-t border-slate-800/80">
+                  <button
+                    onClick={() => handleEdit(member)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                    title="Editar dados"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(member.id, member.nome)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                    title="Remover integrante"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           )
         })}

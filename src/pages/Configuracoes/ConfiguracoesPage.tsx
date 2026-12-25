@@ -27,6 +27,7 @@ const STORAGE_ALERT_SETTINGS_KEY = 'stageflow_rehearsal_alert_settings'
 
 export function ConfiguracoesPage() {
   const { user, changePassword } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const { theme, setTheme, toggleTheme } = useTheme()
 
   const [notification, setNotification] = useState<string | null>(null)
@@ -152,7 +153,7 @@ export function ConfiguracoesPage() {
       <div>
         <h1 className="text-2xl font-bold text-white tracking-tight">Configurações do Sistema</h1>
         <p className="text-sm text-slate-400 mt-1">
-          Gerencie temas, alertas de ensaios, credenciais de acesso e sua chave Pix para cobranças SaaS.
+          Gerencie tema visual, dados para contratos/orçamentos e acessos da banda.
         </p>
       </div>
 
@@ -163,64 +164,62 @@ export function ConfiguracoesPage() {
         </div>
       )}
 
-      {/* Card: Identidade da Banda & Nome Oficial */}
-      <div className="p-6 sm:p-7 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl space-y-4">
-        <div className="flex items-center gap-3 border-b border-slate-800/80 pb-4">
-          <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
+      {/* Card: Dados do Responsável / Banda (somente admin) */}
+      {isAdmin && (
+        <div className="p-6 sm:p-7 rounded-2xl bg-slate-900 border border-slate-800 shadow-xl space-y-4">
+          <div className="flex items-center gap-3 border-b border-slate-800/80 pb-4">
+            <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 flex items-center justify-center">
+              <Sparkles className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-white">Dados da Banda & Contratação (Opcional)</h3>
+              <p className="text-xs text-slate-400">
+                Se desejar, preencha o nome da banda, estilo e chave Pix para preencher contratos e orçamentos automaticamente.
+              </p>
+            </div>
           </div>
-          <div>
-            <h3 className="text-base font-bold text-white">Identidade da Banda (Personalização Exclusiva)</h3>
-            <p className="text-xs text-slate-400">
-              Defina o nome da banda, estilos e chave Pix. Esses dados são usados automaticamente nos contratos, orçamentos e press kit.
-            </p>
-          </div>
+
+          <form onSubmit={handleSaveBandaConfig} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label="Nome da Banda (Opcional)"
+                placeholder="Deixe vazio ou digite quando definir"
+                value={bandaNome}
+                onChange={(e) => setBandaNome(e.target.value)}
+              />
+
+              <Input
+                label="Gênero / Estilo Musical"
+                placeholder="Ex: Pop Rock, Baile & Anos 80"
+                value={bandaGenero}
+                onChange={(e) => setBandaGenero(e.target.value)}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label="Cidade / Estado Base"
+                placeholder="Ex: São Paulo - SP"
+                value={bandaCidade}
+                onChange={(e) => setBandaCidade(e.target.value)}
+              />
+
+              <Input
+                label="Chave PIX Principal (Admin)"
+                placeholder="E-mail, CPF ou celular"
+                value={bandaChavePix}
+                onChange={(e) => setBandaChavePix(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <Button variant="primary" size="md" type="submit">
+                Salvar Dados
+              </Button>
+            </div>
+          </form>
         </div>
-
-        <form onSubmit={handleSaveBandaConfig} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input
-              label="Nome da Banda (ou Provisório)"
-              placeholder="Ex: [NOME DA BANDA] ou Os Lendários"
-              value={bandaNome}
-              onChange={(e) => setBandaNome(e.target.value)}
-              required
-            />
-
-            <Input
-              label="Gênero / Estilo Musical"
-              placeholder="Ex: Pop Rock, Baile & Anos 80"
-              value={bandaGenero}
-              onChange={(e) => setBandaGenero(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input
-              label="Cidade / Estado Base"
-              placeholder="Ex: São Paulo - SP"
-              value={bandaCidade}
-              onChange={(e) => setBandaCidade(e.target.value)}
-              required
-            />
-
-            <Input
-              label="Chave PIX da Banda (p/ Sinais de Reserva & Cachês)"
-              placeholder="E-mail, CPF ou celular"
-              value={bandaChavePix}
-              onChange={(e) => setBandaChavePix(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <Button variant="primary" size="md" type="submit">
-              Salvar Identidade da Banda
-            </Button>
-          </div>
-        </form>
-      </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Card: Tema Claro / Escuro */}

@@ -59,6 +59,10 @@ public class EventoService {
         existente.setFormaPagamento(atualizacao.getFormaPagamento());
         existente.setChavePixPagamento(atualizacao.getChavePixPagamento());
         existente.setObservacoes(atualizacao.getObservacoes());
+        existente.setLinkMapa(atualizacao.getLinkMapa());
+        existente.setTemConsumacao(atualizacao.getTemConsumacao());
+        existente.setRepertorioPdfNome(atualizacao.getRepertorioPdfNome());
+        existente.setRepertorioPdfUrl(atualizacao.getRepertorioPdfUrl());
 
         return eventoRepository.save(existente);
     }

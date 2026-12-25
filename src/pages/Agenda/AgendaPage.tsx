@@ -13,7 +13,10 @@ import {
   CheckCircle2,
   Trash2,
   X,
+  ExternalLink,
+  Upload,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import type { Evento, NovoEventoPayload, TipoEvento, StatusEvento, MusicoEscalado } from '../../types/evento'
 import type { Musico } from '../../types/musico'
 import { eventoService } from '../../services/eventoService'
@@ -24,6 +27,8 @@ import { Input } from '../../components/Input/Input'
 
 export function AgendaPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [eventos, setEventos] = useState<Evento[]>([])
   const [musicos, setMusicos] = useState<Musico[]>([])
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
@@ -50,8 +55,10 @@ export function AgendaPage() {
   // Local & Logística
   const [localNome, setLocalNome] = useState('')
   const [endereco, setEndereco] = useState('')
-  const [cidade, setCidade] = useState('São Paulo')
-  const [estado, setEstado] = useState('SP')
+  const [cidade, setCidade] = useState('')
+  const [estado, setEstado] = useState('')
+  const [linkMapa, setLinkMapa] = useState('')
+  const [temConsumacao, setTemConsumacao] = useState(false)
 
   // Contratante
   const [contratanteNome, setContratanteNome] = useState('')
@@ -63,21 +70,18 @@ export function AgendaPage() {
   const [fechadoPorNome, setFechadoPorNome] = useState('Mauricio G. Oliveira')
   const [comissaoPorcentagem, setComissaoPorcentagem] = useState(10)
 
-  // Financeiro
-  const [cacheTotal, setCacheTotal] = useState(5000)
-  const [valorSinal, setValorSinal] = useState(2500)
+  // Financeiro (Valor total do contrato + 10% comissão)
+  const [cacheTotal, setCacheTotal] = useState(0)
+  const [valorSinal, setValorSinal] = useState(0)
   const [dataVencimentoSinal, setDataVencimentoSinal] = useState('')
   const [formaPagamento, setFormaPagamento] = useState<'pix' | 'transferencia' | 'dinheiro'>('pix')
   const [chavePix, setChavePix] = useState('mauriciogoulart.deoliveira37@gmail.com')
 
-  // Escalação de Músicos
+  // PDF do Repertório do Show & Equipe
+  const [repertorioPdfNome, setRepertorioPdfNome] = useState('')
+  const [repertorioPdfUrl, setRepertorioPdfUrl] = useState('')
   const [musicosEscalados, setMusicosEscalados] = useState<MusicoEscalado[]>([])
-  const [equipamentos, setEquipamentos] = useState<string[]>([
-    'Sistema de PA',
-    'Retornos In-ear',
-    'Mesa digital',
-    'Microfones voz',
-  ])
+  const [equipamentos, setEquipamentos] = useState<string[]>([])
   const [observacoes, setObservacoes] = useState('')
 
   const loadAll = async () => {
@@ -91,11 +95,9 @@ export function AgendaPage() {
     loadAll()
   }, [])
 
-  // Auto calculate comissão and musician rateio
+  // Auto calculate 10% comissão (sem divisão automática por músico)
   const comissaoValor = Math.round((cacheTotal * comissaoPorcentagem) / 100)
   const cacheAposComissao = cacheTotal - comissaoValor
-  const quantidadeIntegrantes = Math.max(1, musicosEscalados.length || 5)
-  const cachePorMusicoCalculado = Math.round(cacheAposComissao / quantidadeIntegrantes)
 
   const handleOpenNewModal = (dateStr?: string) => {
     setEditingEvento(null)
@@ -103,36 +105,42 @@ export function AgendaPage() {
     setTipoEvento('casamento')
     setDataEvento(dateStr || selectedDate)
     setStatus('confirmado')
-    setHorarioMontagem('16:00')
-    setHorarioPassagemSom('18:00')
-    setHorarioInicioShow('22:00')
+    setHorarioMontagem('18:00')
+    setHorarioPassagemSom('19:00')
+    setHorarioInicioShow('21:00')
     setTempoShowMinutos(180)
     setNumeroSets(2)
     setIntervaloMinutos(20)
     setLocalNome('')
     setEndereco('')
-    setCidade('São Paulo')
-    setEstado('SP')
+    setCidade('')
+    setEstado('')
+    setLinkMapa('')
+    setTemConsumacao(false)
     setContratanteNome('')
     setContratanteTelefone('')
     setContratanteEmail('')
     setContratanteDocumento('')
     setFechadoPorNome('Mauricio G. Oliveira')
     setComissaoPorcentagem(10)
-    setCacheTotal(6000)
-    setValorSinal(3000)
+    setCacheTotal(0)
+    setValorSinal(0)
     setDataVencimentoSinal(dateStr || selectedDate)
+    setRepertorioPdfNome('')
+    setRepertorioPdfUrl('')
     setObservacoes('')
 
-    // Default 5 musicians
-    const defaultScalada: MusicoEscalado[] = [
-      { musicoId: '1', nome: 'Mauricio G. Oliveira', instrumento: 'Baixo / Voz', cache: 1080, confirmado: true },
-      { musicoId: '2', nome: 'Vocalista', instrumento: 'Voz Principal', cache: 1080, confirmado: true },
-      { musicoId: '3', nome: 'Guitarrista', instrumento: 'Guitarra', cache: 1080, confirmado: true },
-      { musicoId: '4', nome: 'Tecladista', instrumento: 'Teclado', cache: 1080, confirmado: true },
-      { musicoId: '5', nome: 'Baterista', instrumento: 'Bateria', cache: 1080, confirmado: true },
-    ]
-    setMusicosEscalados(defaultScalada)
+    // Popula apenas com os integrantes reais cadastrados (se houver)
+    const escaladosReais: MusicoEscalado[] = musicos
+      .filter((m) => m.status === 'ativo')
+      .map((m) => ({
+        musicoId: m.id,
+        nome: m.nome,
+        instrumento: m.instrumentoPrincipal,
+        cache: 0,
+        confirmado: true,
+      }))
+    setMusicosEscalados(escaladosReais)
     setActiveTab('geral')
     setIsModalOpen(true)
   }
@@ -153,6 +161,8 @@ export function AgendaPage() {
     setEndereco(evt.endereco)
     setCidade(evt.cidade)
     setEstado(evt.estado)
+    setLinkMapa(evt.linkMapa || '')
+    setTemConsumacao(Boolean(evt.temConsumacao))
     setContratanteNome(evt.contratanteNome)
     setContratanteTelefone(evt.contratanteTelefone)
     setContratanteEmail(evt.contratanteEmail || '')
@@ -162,11 +172,26 @@ export function AgendaPage() {
     setCacheTotal(evt.cacheTotal)
     setValorSinal(evt.valorSinal)
     setDataVencimentoSinal(evt.dataVencimentoSinal || evt.data)
+    setRepertorioPdfNome(evt.repertorioPdfNome || '')
+    setRepertorioPdfUrl(evt.repertorioPdfUrl || '')
     setMusicosEscalados(evt.musicosEscalados)
     setEquipamentos(evt.equipamentos || [])
     setObservacoes(evt.observacoes || '')
     setActiveTab('geral')
     setIsModalOpen(true)
+  }
+
+  const handlePdfUpload = (file: File) => {
+    if (file.size > 3 * 1024 * 1024) {
+      alert('O PDF deve ter no máximo 3 MB para salvar gratuitamente no sistema.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      setRepertorioPdfNome(file.name)
+      setRepertorioPdfUrl(reader.result as string)
+    }
+    reader.readAsDataURL(file)
   }
 
   const handleSaveEvento = async (e: FormEvent) => {
@@ -192,6 +217,8 @@ export function AgendaPage() {
       endereco: endereco.trim(),
       cidade: cidade.trim(),
       estado: estado.trim(),
+      linkMapa: linkMapa.trim() || undefined,
+      temConsumacao,
       contratanteNome: contratanteNome.trim(),
       contratanteTelefone: contratanteTelefone.trim(),
       contratanteEmail: contratanteEmail.trim() || undefined,
@@ -202,12 +229,14 @@ export function AgendaPage() {
         comissaoValor,
       },
       cacheTotal,
-      cachePorMusico: cachePorMusicoCalculado,
+      cachePorMusico: 0,
       valorSinal,
       dataVencimentoSinal,
       formaPagamento,
       chavePixPagamento: chavePix,
       musicosEscalados,
+      repertorioPdfNome: repertorioPdfNome || undefined,
+      repertorioPdfUrl: repertorioPdfUrl || undefined,
       equipamentos,
       observacoes,
     }
@@ -280,13 +309,15 @@ export function AgendaPage() {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          onClick={() => handleOpenNewModal(selectedDate)}
-          leftIcon={<Plus className="w-4 h-4" />}
-        >
-          Novo Evento
-        </Button>
+        {isAdmin && (
+          <Button
+            variant="primary"
+            onClick={() => handleOpenNewModal(selectedDate)}
+            leftIcon={<Plus className="w-4 h-4" />}
+          >
+            Novo Evento
+          </Button>
+        )}
       </div>
 
       {notification && (
@@ -415,14 +446,16 @@ export function AgendaPage() {
                   })}
                 </h3>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleOpenNewModal(selectedDate)}
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-              >
-                Adicionar
-              </Button>
+              {isAdmin && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleOpenNewModal(selectedDate)}
+                  leftIcon={<Plus className="w-3.5 h-3.5" />}
+                >
+                  Adicionar
+                </Button>
+              )}
             </div>
 
             {/* List for the selected day */}
@@ -431,14 +464,16 @@ export function AgendaPage() {
                 <div className="text-center py-10 space-y-2">
                   <CalendarIcon className="w-10 h-10 text-slate-700 mx-auto" />
                   <p className="text-xs text-slate-400">Nenhum show marcado para esta data.</p>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleOpenNewModal(selectedDate)}
-                    className="text-teal-400 hover:text-teal-300 text-xs"
-                  >
-                    + Agendar show neste dia
-                  </Button>
+                  {isAdmin && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleOpenNewModal(selectedDate)}
+                      className="text-teal-400 hover:text-teal-300 text-xs"
+                    >
+                      + Agendar show neste dia
+                    </Button>
+                  )}
                 </div>
               ) : (
                 eventsForSelectedDate.map((evt) => (
@@ -448,79 +483,131 @@ export function AgendaPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                          {evt.tipoEvento.replace('_', ' ')}
-                        </span>
-                        <h4 className="text-sm font-bold text-white mt-1">{evt.titulo}</h4>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                            {evt.tipoEvento.replace('_', ' ')}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border ${
+                              evt.temConsumacao
+                                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                : 'bg-slate-800 text-slate-400 border-slate-700'
+                            }`}
+                          >
+                            {evt.temConsumacao ? 'Consumação: Sim' : 'Consumação: Não'}
+                          </span>
+                        </div>
+                        <h4 className="text-sm font-bold text-white mt-1.5">{evt.titulo}</h4>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => handleEditModal(evt)}
-                          className="p-1.5 text-slate-400 hover:text-white rounded"
-                          title="Editar"
-                        >
-                          <FileText className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteEvento(evt.id, evt.titulo)}
-                          className="p-1.5 text-slate-400 hover:text-red-400 rounded"
-                          title="Excluir"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      {isAdmin && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            onClick={() => handleEditModal(evt)}
+                            className="p-1.5 text-slate-400 hover:text-white rounded"
+                            title="Editar"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteEvento(evt.id, evt.titulo)}
+                            className="p-1.5 text-slate-400 hover:text-red-400 rounded"
+                            title="Excluir"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Stage Timeline Badges */}
-                    <div className="grid grid-cols-3 gap-1.5 p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-[11px]">
+                    <div className="grid grid-cols-4 gap-1.5 p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-[11px]">
                       <div>
-                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Montagem</span>
+                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Chegada</span>
                         <strong className="text-slate-200">{evt.horarioMontagem}</strong>
                       </div>
                       <div>
-                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Passagem Som</span>
+                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Passagem</span>
                         <strong className="text-slate-200">{evt.horarioPassagemSom}</strong>
                       </div>
                       <div>
                         <span className="text-slate-500 block text-[9px] uppercase font-bold">Show</span>
                         <strong className="text-teal-400">{evt.horarioInicioShow}</strong>
                       </div>
+                      <div>
+                        <span className="text-slate-500 block text-[9px] uppercase font-bold">Duração</span>
+                        <strong className="text-slate-200">
+                          {Math.floor(evt.tempoShowMinutos / 60)}h{evt.tempoShowMinutos % 60 ? `${evt.tempoShowMinutos % 60}m` : ''}
+                        </strong>
+                      </div>
                     </div>
 
-                    <div className="space-y-1 text-xs text-slate-400">
-                      <p className="flex items-center gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                        {evt.localNome} • {evt.cidade}/{evt.estado}
-                      </p>
+                    <div className="space-y-1.5 text-xs text-slate-400">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span>
+                            {evt.localNome}
+                            {evt.cidade ? ` • ${evt.cidade}` : ''}
+                            {evt.estado ? `/${evt.estado}` : ''}
+                          </span>
+                        </p>
+                        {evt.linkMapa && (
+                          <a
+                            href={evt.linkMapa}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-400 hover:text-teal-300 shrink-0"
+                          >
+                            <span>Mapa</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+
                       <p className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                         <DollarSign className="w-3.5 h-3.5" />
-                        Cachê Total: R$ {evt.cacheTotal.toLocaleString('pt-BR')} (R$ {evt.cachePorMusico}/músico)
+                        Cachê Total: R$ {evt.cacheTotal.toLocaleString('pt-BR')}
                       </p>
+
                       <p className="flex items-center gap-1.5 text-slate-300">
                         <UserCheck className="w-3.5 h-3.5 text-indigo-400" />
                         Fechado por: <strong className="text-white">{evt.fechadoPor?.nome}</strong>
                         {evt.fechadoPor?.comissaoValor ? (
                           <span className="text-[10px] text-amber-300">
-                            (Comissão: R$ {evt.fechadoPor.comissaoValor})
+                            (Comissão 10%: R$ {evt.fechadoPor.comissaoValor.toLocaleString('pt-BR')})
                           </span>
                         ) : null}
                       </p>
+
+                      {evt.repertorioPdfUrl && (
+                        <div className="pt-1">
+                          <a
+                            href={evt.repertorioPdfUrl}
+                            download={evt.repertorioPdfNome || 'repertorio-show.pdf'}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-500/10 border border-teal-500/30 text-teal-300 hover:bg-teal-500/20 text-[11px] font-semibold"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>Repertório PDF: {evt.repertorioPdfNome || 'Baixar PDF'}</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
 
-                    <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
-                      <span className="text-[11px] text-slate-500">
-                        {evt.musicosEscalados.length} músicos na formação
-                      </span>
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => handleGerarContratoDireto(evt)}
-                        leftIcon={<FileText className="w-3.5 h-3.5" />}
-                        className="text-xs py-1.5 px-3 bg-teal-600 hover:bg-teal-700"
-                      >
-                        Gerar Contrato
-                      </Button>
-                    </div>
+                    {isAdmin && (
+                      <div className="pt-2 border-t border-slate-800 flex items-center justify-end">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => handleGerarContratoDireto(evt)}
+                          leftIcon={<FileText className="w-3.5 h-3.5" />}
+                          className="text-xs py-1.5 px-3 bg-teal-600 hover:bg-teal-700"
+                        >
+                          Gerar Contrato
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))
               )}
@@ -666,6 +753,45 @@ export function AgendaPage() {
                       value={estado}
                       onChange={(e) => setEstado(e.target.value)}
                     />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                    <Input
+                      label="Link do Mapa (Google Maps / Waze)"
+                      placeholder="https://maps.google.com/..."
+                      value={linkMapa}
+                      onChange={(e) => setLinkMapa(e.target.value)}
+                    />
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-200 mb-1.5">
+                        Consumação no Local
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setTemConsumacao(true)}
+                          className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
+                            temConsumacao
+                              ? 'bg-[#0e6f5c] border-[#0e6f5c] text-white'
+                              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          Tem Consumação
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTemConsumacao(false)}
+                          className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
+                            !temConsumacao
+                              ? 'bg-slate-800 border-slate-700 text-white'
+                              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          Não Tem
+                        </button>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
@@ -840,10 +966,10 @@ export function AgendaPage() {
                     />
                   </div>
 
-                  {/* Automatic Split Preview */}
+                  {/* Automatic 10% Commission Preview (sem divisão por músico) */}
                   <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs space-y-2">
                     <div className="flex justify-between items-center text-slate-300">
-                      <span>Cachê Bruto:</span>
+                      <span>Valor Total do Contrato:</span>
                       <strong className="text-white">R$ {cacheTotal.toLocaleString('pt-BR')}</strong>
                     </div>
                     {comissaoPorcentagem > 0 && (
@@ -853,48 +979,111 @@ export function AgendaPage() {
                       </div>
                     )}
                     <div className="pt-2 border-t border-slate-800 flex justify-between items-center text-teal-400 font-bold text-sm">
-                      <span>Cachê por Músico ({quantidadeIntegrantes} integrantes):</span>
-                      <span>R$ {cachePorMusicoCalculado.toLocaleString('pt-BR')}</span>
+                      <span>Saldo Líquido após Comissão:</span>
+                      <span>R$ {cacheAposComissao.toLocaleString('pt-BR')}</span>
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* TAB 4: MÚSICOS & RIDER */}
+              {/* TAB 4: PDF REPERTÓRIO & EQUIPE */}
               {activeTab === 'equipe' && (
                 <div className="space-y-4 animate-in fade-in">
+                  {/* PDF do Repertório deste Show */}
+                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <label className="block text-xs font-bold text-white">
+                          PDF do Repertório deste Show
+                        </label>
+                        <p className="text-[11px] text-slate-400">
+                          Anexe ou substitua o PDF específico deste show (até 3 MB).
+                        </p>
+                      </div>
+                      {repertorioPdfUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRepertorioPdfNome('')
+                            setRepertorioPdfUrl('')
+                          }}
+                          className="text-xs text-red-400 hover:text-red-300 font-semibold"
+                        >
+                          Remover PDF
+                        </button>
+                      )}
+                    </div>
+
+                    {repertorioPdfUrl ? (
+                      <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-teal-500/10 border border-teal-500/30 text-xs">
+                        <span className="text-teal-300 font-medium truncate">
+                          {repertorioPdfNome || 'repertorio-show.pdf'}
+                        </span>
+                        <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold shrink-0">
+                          Trocar PDF
+                          <input
+                            type="file"
+                            accept=".pdf"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0]
+                              if (file) handlePdfUpload(file)
+                            }}
+                          />
+                        </label>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-2 p-3 rounded-xl border border-dashed border-slate-700 hover:border-teal-500 cursor-pointer text-xs text-slate-300 hover:text-white transition-colors">
+                        <Upload className="w-4 h-4 text-teal-400" />
+                        <span>Selecionar PDF do Repertório (.pdf)</span>
+                        <input
+                          type="file"
+                          accept=".pdf"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0]
+                            if (file) handlePdfUpload(file)
+                          }}
+                        />
+                      </label>
+                    )}
+                  </div>
+
                   <div>
                     <label className="block text-xs font-semibold text-slate-200 mb-2">
-                      Músicos Escalados para este Evento ({musicosEscalados.length} integrantes):
+                      Integrantes Cadastrados ({musicosEscalados.length}):
                     </label>
-                    <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                      {musicosEscalados.map((item, idx) => (
-                        <div
-                          key={item.musicoId || idx}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
-                        >
-                          <div>
-                            <span className="font-bold text-white block">{item.nome}</span>
-                            <span className="text-slate-400 text-[11px]">{item.instrumento}</span>
+                    {musicosEscalados.length === 0 ? (
+                      <p className="text-xs text-slate-500 p-3 rounded-xl bg-slate-950 border border-slate-800">
+                        Nenhum integrante cadastrado ainda em Músicos & Equipe.
+                      </p>
+                    ) : (
+                      <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                        {musicosEscalados.map((item, idx) => (
+                          <div
+                            key={item.musicoId || idx}
+                            className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                          >
+                            <div>
+                              <span className="font-bold text-white block">{item.nome}</span>
+                              <span className="text-slate-400 text-[11px]">{item.instrumento}</span>
+                            </div>
                           </div>
-                          <span className="font-mono text-emerald-400 font-semibold">
-                            R$ {cachePorMusicoCalculado.toLocaleString('pt-BR')}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-200 mb-1.5">
-                      Rider de Equipamentos & Som Necessários
+                      Observações Técnicas / Equipamentos
                     </label>
                     <textarea
                       value={equipamentos.join(', ')}
-                      onChange={(e) => setEquipamentos(e.target.value.split(',').map((s) => s.trim()))}
+                      onChange={(e) => setEquipamentos(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))}
                       className="w-full text-xs p-2.5 rounded-xl border border-slate-800 bg-slate-950 text-white"
                       rows={2}
-                      placeholder="Ex: Sistema de PA, 5 Fones in-ear, Mesa de som, 3 Microfones sem fio"
+                      placeholder="Ex: Sistema de PA, Mesa de som..."
                     />
                   </div>
 

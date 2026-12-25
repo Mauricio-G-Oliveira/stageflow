@@ -2,7 +2,7 @@ import type { Contrato, ModeloContrato, NovoContratoPayload, ClausulaContratual 
 import type { Evento } from '../types/evento'
 import { bandaConfigService } from './bandaConfigService'
 
-const STORAGE_KEY = 'stageflow_contratos_v2'
+const STORAGE_KEY = 'stageflow_contratos_v3'
 
 export const MODELOS_CLAUSULAS: Record<ModeloContrato, ClausulaContratual[]> = {
   banda_sem_nome: [
@@ -10,7 +10,7 @@ export const MODELOS_CLAUSULAS: Record<ModeloContrato, ClausulaContratual[]> = {
       id: 'cl-1',
       titulo: 'CLÁUSULA 1ª - DO OBJETO E IDENTIFICAÇÃO DA ATRAÇÃO MUSICAL',
       conteudo:
-        'O presente contrato tem por objeto a realização de apresentação musical ao vivo pela CONTRATADA, grupo musical atualmente sob denominação artística provisória de "[NOME DA BANDA]", representado por sua direção musical, composto por 4 (quatro) músicos no palco e equipe técnica/roadie de suporte, com repertório dinâmico e profissional acordado previamente entre as partes.',
+        'O presente contrato tem por objeto a realização de apresentação musical ao vivo pela CONTRATADA, representada por sua direção musical, com repertório dinâmico e profissional acordado previamente entre as partes.',
     },
     {
       id: 'cl-2',
@@ -194,59 +194,8 @@ class ContratoService {
       console.error('Erro ao ler contratos do localStorage:', e)
     }
 
-    // Contrato modelo inicial pronto para a banda sem nome ainda
-    const bandaConfig = bandaConfigService.getConfig()
-    const defaultContrato: Contrato = {
-      id: 'ctr-demo-1',
-      numeroContrato: `CTR-${new Date().getFullYear()}/001`,
-      modelo: 'banda_sem_nome',
-      status: 'emitido',
-      contratante: {
-        nome: 'Juliana Mendes & Rafael Costa',
-        cpfCnpj: '123.456.789-00',
-        telefone: '(11) 98765-4321',
-        email: 'juliana.mendes@exemplo.com',
-        enderecoCompleto: 'Av. Paulista, 1000 - Bela Vista',
-        cidade: 'São Paulo',
-        estado: 'SP',
-      },
-      contratado: {
-        nomeBanda: bandaConfig.nomeBanda,
-        representanteNome: bandaConfig.responsavelNome,
-        cpfRepresentante: bandaConfig.responsavelCpf,
-        telefone: bandaConfig.responsavelTelefone,
-        email: bandaConfig.responsavelEmail,
-        chavePix: bandaConfig.chavePix,
-      },
-      detalhesShow: {
-        data: '2024-11-23',
-        localNome: 'Espaço Villa Bisutti',
-        enderecoShow: 'Rua Principal, 500 - Vila Olímpia',
-        cidadeShow: 'São Paulo - SP',
-        horarioChegadaMontagem: '17:30',
-        horarioPassagemSom: '19:00',
-        horarioInicioShow: '21:30',
-        duracaoShow: '3 horas de apresentação (2 sets de 1h20)',
-        formacaoBanda: 'Banda completa com 4 músicos no palco + 1 roadie de suporte',
-      },
-      financeiro: {
-        valorTotal: 5500,
-        valorSinal: 2750,
-        dataVencimentoSinal: '2024-11-10',
-        valorRestante: 2750,
-        dataVencimentoRestante: '2024-11-23',
-        formaPagamento: '50% sinal na assinatura via Pix + 50% na passagem de som',
-        chavePix: bandaConfig.chavePix,
-        beneficiarioPix: bandaConfig.responsavelNome,
-      },
-      clausulas: MODELOS_CLAUSULAS.banda_sem_nome,
-      observacoesAdicionais: 'Apresentação com som e iluminação cênica de palco próprios da banda.',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([defaultContrato]))
-    return [defaultContrato]
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]))
+    return []
   }
 
   private setStorage(contratos: Contrato[]): void {

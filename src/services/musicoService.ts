@@ -1,86 +1,6 @@
 import type { Musico, NovoMusicoPayload } from '../types/musico'
 
-const STORAGE_KEY = 'stageflow_equipe_banda_v3'
-
-// Formação inicial solicitada: 4 músicos no palco + 1 roadie (5 pessoas total)
-const DEFAULT_EQUIPE: Musico[] = [
-  {
-    id: 'mus-1',
-    nome: 'Mauricio G. Oliveira',
-    categoria: 'musico',
-    instrumentoPrincipal: 'Baixo & Direção Musical',
-    instrumentosSecundarios: ['Backing Vocal', 'Arranjos'],
-    tipoVinculo: 'fixo',
-    telefone: '(11) 99999-9999',
-    email: 'mauriciogoulart.deoliveira37@gmail.com',
-    chavePix: 'mauriciogoulart.deoliveira37@gmail.com',
-    cachePadrao: 1000,
-    status: 'ativo',
-    observacoes: 'Fundador e Direção da Banda',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mus-2',
-    nome: 'Cantor(a) / Voz',
-    categoria: 'musico',
-    instrumentoPrincipal: 'Voz Principal & Violão',
-    instrumentosSecundarios: ['Violão'],
-    tipoVinculo: 'fixo',
-    telefone: '(11) 98888-8888',
-    chavePix: 'cantor@exemplo.com',
-    cachePadrao: 1000,
-    status: 'ativo',
-    observacoes: 'Frontman / Vocal',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mus-3',
-    nome: 'Guitarrista',
-    categoria: 'musico',
-    instrumentoPrincipal: 'Guitarra Solo & Base',
-    instrumentosSecundarios: ['Backing Vocal', 'Pedaleira'],
-    tipoVinculo: 'fixo',
-    telefone: '(11) 97777-7777',
-    chavePix: 'guitarra@exemplo.com',
-    cachePadrao: 1000,
-    status: 'ativo',
-    observacoes: 'Guitarras e solos',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mus-4',
-    nome: 'Baterista',
-    categoria: 'musico',
-    instrumentoPrincipal: 'Bateria & Percussão',
-    instrumentosSecundarios: ['Click', 'Samplers'],
-    tipoVinculo: 'fixo',
-    telefone: '(11) 96666-6666',
-    chavePix: 'bateria@exemplo.com',
-    cachePadrao: 1000,
-    status: 'ativo',
-    observacoes: 'Bateria e metrônomo/click',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-  {
-    id: 'mus-5',
-    nome: 'Roadie 1 (Apoio de Palco)',
-    categoria: 'tecnico',
-    instrumentoPrincipal: 'Roadie / Apoio de Palco',
-    instrumentosSecundarios: ['Montagem de Cabos', 'Afinação de Instrumentos'],
-    tipoVinculo: 'apoio',
-    telefone: '(11) 95555-5555',
-    chavePix: 'roadie1@exemplo.com',
-    cachePadrao: 350,
-    status: 'ativo',
-    observacoes: 'Responsável pela passagem de cabos, troca de instrumentos e suporte de palco',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-]
+const STORAGE_KEY = 'stageflow_equipe_banda_v4'
 
 class MusicoService {
   private getStorage(): Musico[] {
@@ -92,8 +12,8 @@ class MusicoService {
     } catch (e) {
       console.error('Erro ao ler equipe do localStorage:', e)
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_EQUIPE))
-    return DEFAULT_EQUIPE
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]))
+    return []
   }
 
   private setStorage(equipe: Musico[]): void {

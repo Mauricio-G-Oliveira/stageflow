@@ -20,7 +20,7 @@ export function LoginPage() {
     setError(null)
 
     if (!email.trim() || !password.trim()) {
-      setError('Por favor, informe seu e-mail e senha de acesso.')
+      setError('Por favor, informe seu nome ou e-mail e senha de acesso.')
       return
     }
 
@@ -40,7 +40,7 @@ export function LoginPage() {
             Bem-vindo de volta!
           </h2>
           <p className="text-xs sm:text-sm text-slate-400">
-            Acesse para gerenciar eventos, equipe, locações e repertório
+            Entre com seu nome ou e-mail e a senha cadastrada
           </p>
         </div>
 
@@ -53,13 +53,13 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
-            label="E-mail"
-            type="email"
-            placeholder="seu.email@exemplo.com"
+            label="Nome ou E-mail"
+            type="text"
+            placeholder="Seu nome ou e-mail"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             leftIcon={<Mail className="w-4 h-4" />}
-            autoComplete="email"
+            autoComplete="username"
             required
           />
 

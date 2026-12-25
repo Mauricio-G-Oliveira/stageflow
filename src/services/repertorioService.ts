@@ -1,69 +1,13 @@
 import type { Musica, NovaMusicaPayload } from '../types/repertorio'
 
-const STORAGE_KEY = 'stageflow_repertorio_v1'
+const STORAGE_KEY = 'stageflow_repertorio_v3'
+const GENERAL_PDF_KEY = 'stageflow_repertorio_pdf_geral_v1'
 
-const DEFAULT_SONGS: Musica[] = [
-  {
-    id: 'sng-1',
-    titulo: 'Stand by Me',
-    artista: 'Ben E. King',
-    tom: 'A',
-    genero: 'Soul / R&B',
-    duracao: '3:05',
-    linkCifra: 'https://www.cifraclub.com.br/ben-e-king/stand-by-me/',
-    observacoes: 'Entrada dos padrinhos ou início de pista animado',
-    ativa: true,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'sng-2',
-    titulo: 'Don’t Stop Believin’',
-    artista: 'Journey',
-    tom: 'E',
-    genero: 'Classic Rock',
-    duracao: '4:10',
-    linkCifra: 'https://www.cifraclub.com.br/journey/dont-stop-believin/',
-    observacoes: 'Clímax da pista de dança',
-    ativa: true,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'sng-3',
-    titulo: 'Valerie',
-    artista: 'Amy Winehouse',
-    tom: 'Eb',
-    genero: 'Soul / Pop',
-    duracao: '3:40',
-    linkCifra: 'https://www.cifraclub.com.br/amy-winehouse/valerie/',
-    observacoes: 'Excelente para abertura de pista com metais',
-    ativa: true,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'sng-4',
-    titulo: 'O Sol',
-    artista: 'Jota Quest',
-    tom: 'C',
-    genero: 'Pop Rock Nacional',
-    duracao: '3:50',
-    linkCifra: 'https://www.cifraclub.com.br/jota-quest/o-sol/',
-    observacoes: 'Público canta junto',
-    ativa: true,
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'sng-5',
-    titulo: 'Trevo (Tu)',
-    artista: 'Anavitória',
-    tom: 'G',
-    genero: 'Acústico / MPB',
-    duracao: '3:20',
-    linkCifra: 'https://www.cifraclub.com.br/anavitoria/trevo-tu/',
-    observacoes: 'Momento suave / recepção / jantar',
-    ativa: true,
-    createdAt: new Date().toISOString(),
-  },
-]
+export interface RepertorioPdfGeral {
+  nome: string
+  dataUrl: string
+  atualizadoEm: string
+}
 
 class RepertorioService {
   private getStorage(): Musica[] {
@@ -75,8 +19,25 @@ class RepertorioService {
     } catch (e) {
       console.error('Erro ao ler repertório do localStorage:', e)
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SONGS))
-    return DEFAULT_SONGS
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]))
+    return []
+  }
+
+  getGeneralPdf(): RepertorioPdfGeral | null {
+    try {
+      const raw = localStorage.getItem(GENERAL_PDF_KEY)
+      return raw ? (JSON.parse(raw) as RepertorioPdfGeral) : null
+    } catch {
+      return null
+    }
+  }
+
+  saveGeneralPdf(pdf: RepertorioPdfGeral): void {
+    localStorage.setItem(GENERAL_PDF_KEY, JSON.stringify(pdf))
+  }
+
+  removeGeneralPdf(): void {
+    localStorage.removeItem(GENERAL_PDF_KEY)
   }
 
   private setStorage(musicas: Musica[]): void {

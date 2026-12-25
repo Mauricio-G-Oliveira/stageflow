@@ -17,24 +17,24 @@ export interface BandaConfig {
   logoUrl?: string
 }
 
-const STORAGE_KEY = 'stageflow_banda_config_v1'
+const STORAGE_KEY = 'stageflow_banda_config_v2'
 
 const DEFAULT_CONFIG: BandaConfig = {
-  nomeBanda: '[NOME DA BANDA]',
-  generoMusical: 'Pop Rock, Clássicos & Ritmos Variados',
-  cidadeEstado: 'São Paulo - SP',
-  slogan: 'Show ao vivo de alta energia para eventos, festas e celebrações.',
+  nomeBanda: '',
+  generoMusical: '',
+  cidadeEstado: '',
+  slogan: '',
   responsavelNome: 'Mauricio G. Oliveira',
-  responsavelCpf: '000.000.000-00',
-  responsavelTelefone: '(11) 99999-9999',
+  responsavelCpf: '',
+  responsavelTelefone: '',
   responsavelEmail: 'mauriciogoulart.deoliveira37@gmail.com',
-  chavePix: 'mauriciogoulart.deoliveira37@gmail.com',
-  bancoPix: 'Nubank / Banco do Brasil',
-  formacaoDescricao: 'Banda completa com 4 músicos + 1 roadie/equipe técnica',
-  tempoMedioShow: '2 a 3 horas de apresentação (com intervalos combinados)',
-  instagram: '@banda_oficial',
-  youtube: 'https://youtube.com/@banda_oficial',
-  spotify: 'https://spotify.com/artist/banda',
+  chavePix: '',
+  bancoPix: '',
+  formacaoDescricao: '',
+  tempoMedioShow: '',
+  instagram: '',
+  youtube: '',
+  spotify: '',
 }
 
 class BandaConfigService {

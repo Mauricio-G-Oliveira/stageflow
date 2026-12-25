@@ -16,6 +16,7 @@ import {
   X,
   MapPin,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import type { Orcamento, NovoOrcamentoPayload } from '../../types/orcamento'
 import { orcamentoService, ITENS_INCLUSOS_PADRAO } from '../../services/orcamentoService'
 import { bandaConfigService } from '../../services/bandaConfigService'
@@ -26,6 +27,8 @@ import { Input } from '../../components/Input/Input'
 
 export function OrcamentosPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [orcamentos, setOrcamentos] = useState<Orcamento[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedStatus, setSelectedStatus] = useState<string>('todos')
@@ -277,14 +280,16 @@ export function OrcamentosPage() {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus className="w-4 h-4" />}
-          onClick={handleOpenNewModal}
-        >
-          + Novo Orçamento para Cliente
-        </Button>
+        {isAdmin && (
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus className="w-4 h-4" />}
+            onClick={handleOpenNewModal}
+          >
+            + Novo Orçamento para Cliente
+          </Button>
+        )}
       </div>
 
       {notification && (
@@ -460,7 +465,7 @@ export function OrcamentosPage() {
                       Ver Proposta
                     </Button>
 
-                    {orc.status !== 'convertido_contrato' && (
+                    {isAdmin && orc.status !== 'convertido_contrato' && (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -473,21 +478,25 @@ export function OrcamentosPage() {
                       </Button>
                     )}
 
-                    <button
-                      onClick={() => handleEdit(orc)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-                      title="Editar"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
+                    {isAdmin && (
+                      <>
+                        <button
+                          onClick={() => handleEdit(orc)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                          title="Editar"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
 
-                    <button
-                      onClick={() => handleDelete(orc.id, orc.cliente.nome)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10"
-                      title="Excluir"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                        <button
+                          onClick={() => handleDelete(orc.id, orc.cliente.nome)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10"
+                          title="Excluir"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

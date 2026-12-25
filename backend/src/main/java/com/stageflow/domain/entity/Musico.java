@@ -27,6 +27,7 @@ public class Musico {
 
     private String chavePix;
     private Boolean ativo;
+    private String categoria;
 
     @Column(name = "tenant_id", nullable = false)
     private String tenantId;
@@ -66,6 +67,9 @@ public class Musico {
 
     public Boolean getAtivo() { return ativo; }
     public void setAtivo(Boolean ativo) { this.ativo = ativo; }
+
+    public String getCategoria() { return categoria; }
+    public void setCategoria(String categoria) { this.categoria = categoria; }
 
     public String getTenantId() { return tenantId; }
     public void setTenantId(String tenantId) { this.tenantId = tenantId; }

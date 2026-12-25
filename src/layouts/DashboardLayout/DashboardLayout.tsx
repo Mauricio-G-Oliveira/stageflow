@@ -62,7 +62,6 @@ export function DashboardLayout() {
       to: '/musicos',
       label: 'Músicos & Equipe',
       icon: Users2,
-      badge: '4+1',
     },
     {
       to: '/repertorio',
@@ -261,8 +260,10 @@ export function DashboardLayout() {
         <header className="hidden md:flex items-center justify-between px-8 py-4 bg-slate-900/40 border-b border-slate-800/80 backdrop-blur-md">
           <div>
             <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              <span className="text-teal-400 font-extrabold">{bandaConfig.nomeBanda}</span>
-              <span className="text-slate-500 font-normal hidden lg:inline">• Painel Exclusivo da Banda</span>
+              <span className="text-teal-400 font-extrabold">
+                {bandaConfig.nomeBanda || 'Mauricio G. Oliveira'}
+              </span>
+              <span className="text-slate-500 font-normal hidden lg:inline">• Gestão da Banda</span>
             </h2>
           </div>
 

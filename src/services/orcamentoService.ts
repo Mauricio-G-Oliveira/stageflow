@@ -1,51 +1,11 @@
 import type { Orcamento, NovoOrcamentoPayload } from '../types/orcamento'
-import { bandaConfigService } from './bandaConfigService'
 
-const STORAGE_KEY = 'stageflow_orcamentos_v1'
+const STORAGE_KEY = 'stageflow_orcamentos_v2'
 
 const ITENS_INCLUSOS_PADRAO = [
   'Apresentação musical ao vivo com repertório dinâmico e personalizado',
-  'Formação completa: 4 Músicos no palco + 1 Roadie de suporte',
-  'Sistema de som profissional P.A. + Fones de retorno in-ear',
-  'Microfones Shure, pedestais e cabeamento balanceado próprio',
-  'Iluminação básica cênica de palco (Refletores Slim LED)',
+  'Sistema de som e microfonação conforme combinado em proposta',
   'Música ambiente nos intervalos entre os blocos do show',
-]
-
-const DEFAULT_ORCAMENTOS: Orcamento[] = [
-  {
-    id: 'orc-1',
-    numeroOrcamento: 'ORC-2024/001',
-    status: 'pendente',
-    dataEmissao: new Date().toISOString().split('T')[0],
-    validadeDias: 10,
-    nomeBanda: bandaConfigService.getConfig().nomeBanda,
-    cliente: {
-      nome: 'Juliana Mendes & Rafael Costa',
-      telefone: '(11) 98765-4321',
-      email: 'juliana.mendes@exemplo.com',
-      tipoEvento: 'Casamento / Recepção',
-      localEvento: 'Espaço Villa Bisutti',
-      cidade: 'São Paulo - SP',
-      dataEvento: '2024-11-23',
-      horarioInicio: '21:30',
-      duracaoShow: '3 horas de apresentação (2 sets de 1h20)',
-      publicoEstimado: '180 convidados',
-    },
-    proposta: {
-      formacaoBanda: 'Banda Completa: 4 Músicos no palco + 1 Roadie de apoio',
-      itensInclusos: ITENS_INCLUSOS_PADRAO,
-      valorTotal: 5500,
-      valorSinal: 2750,
-      valorRestante: 2750,
-      formaPagamento: '50% de entrada para reserva de data via Pix + 50% até a passagem de som no dia do evento',
-      chavePix: 'mauriciogoulart.deoliveira37@gmail.com',
-      beneficiarioPix: 'Mauricio G. Oliveira',
-      observacoes: 'Montagem dos equipamentos com 3 horas de antecedência. Repertório customizado com os noivos.',
-    },
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
 ]
 
 class OrcamentoService {
@@ -58,8 +18,8 @@ class OrcamentoService {
     } catch (e) {
       console.error('Erro ao ler orçamentos do localStorage:', e)
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_ORCAMENTOS))
-    return DEFAULT_ORCAMENTOS
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]))
+    return []
   }
 
   private setStorage(orcamentos: Orcamento[]): void {

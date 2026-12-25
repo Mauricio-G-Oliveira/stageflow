@@ -27,6 +27,7 @@ import type {
   CategoriaEquipamentoBanda,
   EstadoEquipamento,
 } from '../../types/equipamentoBanda'
+import { useAuth } from '../../hooks/useAuth'
 import { equipamentoBandaService } from '../../services/equipamentoBandaService'
 import { Button } from '../../components/Button/Button'
 import { Input } from '../../components/Input/Input'
@@ -64,6 +65,8 @@ const FORMA_COMPRA_SUGESTO = [
 ]
 
 export function LocadoraPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [equipamentos, setEquipamentos] = useState<EquipamentoBanda[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedCategoria, setSelectedCategoria] = useState<string>('todos')
@@ -229,14 +232,16 @@ export function LocadoraPage() {
           >
             Imprimir Inventário
           </Button>
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={handleOpenNewModal}
-          >
-            + Adicionar Equipamento
-          </Button>
+          {isAdmin && (
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={handleOpenNewModal}
+            >
+              + Adicionar Equipamento
+            </Button>
+          )}
         </div>
       </div>
 
@@ -422,22 +427,24 @@ export function LocadoraPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => handleEdit(item)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-                      title="Editar equipamento"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(item.id, item.nome)}
-                      className="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                      title="Remover equipamento"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                  {isAdmin && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handleEdit(item)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                        title="Editar equipamento"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(item.id, item.nome)}
+                        className="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                        title="Remover equipamento"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             )

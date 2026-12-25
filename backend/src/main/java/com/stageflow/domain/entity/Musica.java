@@ -28,6 +28,7 @@ public class Musica {
     private String duracao;
     private String linkCifra;
     private String linkAudio;
+    private String linkYoutube;
 
     @Column(columnDefinition = "TEXT")
     private String observacoes;
@@ -37,6 +38,9 @@ public class Musica {
 
     @Column(columnDefinition = "TEXT")
     private String documentoConteudoTexto;
+
+    @Column(columnDefinition = "TEXT")
+    private String documentoUrl;
 
     private Boolean ativa;
 
@@ -79,6 +83,9 @@ public class Musica {
     public String getLinkAudio() { return linkAudio; }
     public void setLinkAudio(String linkAudio) { this.linkAudio = linkAudio; }
 
+    public String getLinkYoutube() { return linkYoutube; }
+    public void setLinkYoutube(String linkYoutube) { this.linkYoutube = linkYoutube; }
+
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
 
@@ -90,6 +97,9 @@ public class Musica {
 
     public String getDocumentoConteudoTexto() { return documentoConteudoTexto; }
     public void setDocumentoConteudoTexto(String documentoConteudoTexto) { this.documentoConteudoTexto = documentoConteudoTexto; }
+
+    public String getDocumentoUrl() { return documentoUrl; }
+    public void setDocumentoUrl(String documentoUrl) { this.documentoUrl = documentoUrl; }
 
     public Boolean getAtiva() { return ativa; }
     public void setAtiva(Boolean ativa) { this.ativa = ativa; }

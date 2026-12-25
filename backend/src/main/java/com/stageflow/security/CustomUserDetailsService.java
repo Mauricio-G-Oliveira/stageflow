@@ -18,9 +18,10 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado com o e-mail: " + email));
+    public UserDetails loadUserByUsername(String identifier) throws UsernameNotFoundException {
+        String clean = identifier == null ? "" : identifier.trim();
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCaseOrNomeIgnoreCase(clean, clean)
+                .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado: " + clean));
 
         return new org.springframework.security.core.userdetails.User(
                 usuario.getEmail(),

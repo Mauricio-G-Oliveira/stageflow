@@ -4,6 +4,7 @@ import com.stageflow.domain.entity.Musica;
 import com.stageflow.service.RepertorioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,16 +26,19 @@ public class RepertorioController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Musica> criar(@RequestBody Musica musica) {
         return ResponseEntity.status(HttpStatus.CREATED).body(repertorioService.criar(musica));
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Musica> atualizar(@PathVariable String id, @RequestBody Musica musica) {
         return ResponseEntity.ok(repertorioService.atualizar(id, musica));
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> excluir(@PathVariable String id) {
         repertorioService.excluir(id);
         return ResponseEntity.noContent().build();

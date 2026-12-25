@@ -14,6 +14,7 @@ import {
   Briefcase,
   Building,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import type { Contrato, ModeloContrato } from '../../types/contrato'
 import type { Evento } from '../../types/evento'
 import { contratoService } from '../../services/contratoService'
@@ -23,6 +24,8 @@ import { VisualizadorContrato } from './VisualizadorContrato'
 import { imprimirComNomeArquivo, formatarDataParaNomeArquivo } from '../../utils/printHelper'
 
 export function ContratosPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [contratos, setContratos] = useState<Contrato[]>([])
   const [eventos, setEventos] = useState<Evento[]>([])
   const [selectedContrato, setSelectedContrato] = useState<Contrato | null>(null)
@@ -208,22 +211,24 @@ export function ContratosPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="outline"
-            onClick={() => fileInputRef.current?.click()}
-            leftIcon={<Upload className="w-4 h-4" />}
-          >
-            Importar JSON
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => setIsNewModalOpen(true)}
-            leftIcon={<Plus className="w-4 h-4" />}
-          >
-            Novo Contrato
-          </Button>
-        </div>
+        {isAdmin && (
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              leftIcon={<Upload className="w-4 h-4" />}
+            >
+              Importar JSON
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => setIsNewModalOpen(true)}
+              leftIcon={<Plus className="w-4 h-4" />}
+            >
+              Novo Contrato
+            </Button>
+          </div>
+        )}
       </div>
 
       {notification && (
@@ -353,13 +358,15 @@ export function ContratosPage() {
                   >
                     PDF
                   </Button>
-                  <button
-                    onClick={() => handleDelete(item.id, item.numeroContrato)}
-                    className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                    title="Excluir Contrato"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {isAdmin && (
+                    <button
+                      onClick={() => handleDelete(item.id, item.numeroContrato)}
+                      className="p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      title="Excluir Contrato"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

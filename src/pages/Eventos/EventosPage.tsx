@@ -11,6 +11,7 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import type { Evento } from '../../types/evento'
 import { eventoService, type RelatorioFechador } from '../../services/eventoService'
 import { contratoService } from '../../services/contratoService'
@@ -19,6 +20,8 @@ import { Input } from '../../components/Input/Input'
 
 export function EventosPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [eventos, setEventos] = useState<Evento[]>([])
   const [relatorioFechadores, setRelatorioFechadores] = useState<RelatorioFechador[]>([])
   const [viewMode, setViewMode] = useState<'lista' | 'prestacao_contas'>('lista')
@@ -78,13 +81,15 @@ export function EventosPage() {
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          onClick={() => navigate('/agenda')}
-          leftIcon={<Plus className="w-4 h-4" />}
-        >
-          Novo Show na Agenda
-        </Button>
+        {isAdmin && (
+          <Button
+            variant="primary"
+            onClick={() => navigate('/agenda')}
+            leftIcon={<Plus className="w-4 h-4" />}
+          >
+            Novo Show na Agenda
+          </Button>
+        )}
       </div>
 
       {/* KPI Cards */}
@@ -228,29 +233,28 @@ export function EventosPage() {
                         <span className="text-base font-bold text-emerald-400 block">
                           R$ {evt.cacheTotal.toLocaleString('pt-BR')}
                         </span>
-                        <span className="text-[10px] text-slate-500">
-                          R$ {evt.cachePorMusico}/músico
-                        </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={() => handleGerarContrato(evt)}
-                          leftIcon={<FileText className="w-3.5 h-3.5" />}
-                          className="bg-teal-600 hover:bg-teal-700 text-xs"
-                        >
-                          Gerar Contrato
-                        </Button>
-                        <button
-                          onClick={() => handleDelete(evt.id, evt.titulo)}
-                          className="p-2 text-slate-500 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
-                          title="Excluir"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                      {isAdmin && (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => handleGerarContrato(evt)}
+                            leftIcon={<FileText className="w-3.5 h-3.5" />}
+                            className="bg-teal-600 hover:bg-teal-700 text-xs"
+                          >
+                            Gerar Contrato
+                          </Button>
+                          <button
+                            onClick={() => handleDelete(evt.id, evt.titulo)}
+                            className="p-2 text-slate-500 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
+                            title="Excluir"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))

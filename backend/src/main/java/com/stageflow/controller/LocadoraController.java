@@ -6,6 +6,7 @@ import com.stageflow.domain.enums.StatusLocacao;
 import com.stageflow.service.LocadoraService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,11 +30,13 @@ public class LocadoraController {
     }
 
     @PostMapping("/equipamentos")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<EquipamentoLocacao> criarEquipamento(@RequestBody EquipamentoLocacao equipamento) {
         return ResponseEntity.status(HttpStatus.CREATED).body(locadoraService.criarEquipamento(equipamento));
     }
 
     @DeleteMapping("/equipamentos/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> excluirEquipamento(@PathVariable String id) {
         locadoraService.excluirEquipamento(id);
         return ResponseEntity.noContent().build();
@@ -47,11 +50,13 @@ public class LocadoraController {
     }
 
     @PostMapping("/locacoes")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Locacao> criarLocacao(@RequestBody Locacao locacao) {
         return ResponseEntity.status(HttpStatus.CREATED).body(locadoraService.criarLocacao(locacao));
     }
 
     @PatchMapping("/locacoes/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Locacao> atualizarStatus(
             @PathVariable String id,
             @RequestBody Map<String, String> body) {
@@ -60,6 +65,7 @@ public class LocadoraController {
     }
 
     @DeleteMapping("/locacoes/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> excluirLocacao(@PathVariable String id) {
         locadoraService.excluirLocacao(id);
         return ResponseEntity.noContent().build();

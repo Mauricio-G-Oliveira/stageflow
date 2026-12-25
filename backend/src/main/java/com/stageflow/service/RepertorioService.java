@@ -42,10 +42,12 @@ public class RepertorioService {
         existente.setDuracao(atualizacao.getDuracao());
         existente.setLinkCifra(atualizacao.getLinkCifra());
         existente.setLinkAudio(atualizacao.getLinkAudio());
+        existente.setLinkYoutube(atualizacao.getLinkYoutube());
         existente.setObservacoes(atualizacao.getObservacoes());
         existente.setDocumentoNome(atualizacao.getDocumentoNome());
         existente.setDocumentoTipo(atualizacao.getDocumentoTipo());
         existente.setDocumentoConteudoTexto(atualizacao.getDocumentoConteudoTexto());
+        existente.setDocumentoUrl(atualizacao.getDocumentoUrl());
         existente.setAtiva(atualizacao.getAtiva());
 
         return musicaRepository.save(existente);

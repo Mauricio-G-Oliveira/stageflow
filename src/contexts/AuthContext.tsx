@@ -3,8 +3,8 @@ import { AuthContext } from './authContextInstance'
 import type { User, UserWithPassword, LoginCredentials, NewUserPayload } from '../types/auth'
 import { apiRequest, setStoredToken, getStoredToken } from '../services/apiClient'
 
-const STORAGE_USERS_KEY = 'stageflow_users_v3'
-const STORAGE_CURRENT_USER_KEY = 'stageflow_current_user_v3'
+const STORAGE_USERS_KEY = 'stageflow_users_v4'
+const STORAGE_CURRENT_USER_KEY = 'stageflow_current_user_v4'
 
 const DEFAULT_ADMIN: UserWithPassword = {
   id: 'usr-mauricio-admin',
@@ -12,8 +12,8 @@ const DEFAULT_ADMIN: UserWithPassword = {
   email: 'mauriciogoulart.deoliveira37@gmail.com',
   password: '', // Autenticado com hash seguro no banco de dados na nuvem
   role: 'admin',
-  phone: '(11) 99999-9999',
-  instrument: 'Direção Musical / Baixo',
+  phone: '',
+  instrument: 'Direção Musical',
   createdAt: '2026-09-01T10:00:00.000Z',
   planType: 'isento_admin',
   subscriptionStatus: 'isento',
@@ -21,12 +21,6 @@ const DEFAULT_ADMIN: UserWithPassword = {
   expiresAt: '2099-12-31T23:59:59.000Z',
   lastPaymentDate: '2026-09-01T10:00:00.000Z',
   paymentStatus: 'pago',
-}
-
-function calculateExpirationDate(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return d.toISOString()
 }
 
 interface CloudLoginResponse {
@@ -63,14 +57,20 @@ interface CloudUserResponse {
   createdAt?: string
 }
 
+function mapRole(rawRole?: string): User['role'] {
+  const lower = (rawRole || 'musico').toLowerCase()
+  if (lower === 'admin') return 'admin'
+  if (lower === 'roadie') return 'roadie'
+  if (lower === 'produtor') return 'produtor'
+  return 'musico'
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = useState<UserWithPassword[]>(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_USERS_KEY) || localStorage.getItem('stageflow_users_v2')
+      const stored = localStorage.getItem(STORAGE_USERS_KEY)
       if (stored) {
         const parsed = JSON.parse(stored) as UserWithPassword[]
-        const now = new Date()
-
         const updated = parsed.map((u) => {
           if (u.email.toLowerCase() === DEFAULT_ADMIN.email.toLowerCase()) {
             return {
@@ -84,15 +84,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
           }
 
-          const expiresAt = u.expiresAt || calculateExpirationDate(30)
-          const isExpired = new Date(expiresAt) < now && u.role !== 'admin'
           return {
             ...u,
-            planType: u.planType || 'mensal_30_dias',
-            subscriptionStatus: isExpired ? ('vencido' as const) : (u.subscriptionStatus || 'ativo'),
-            monthlyFee: u.monthlyFee ?? 49.9,
-            expiresAt,
-            paymentStatus: isExpired ? ('atrasado' as const) : (u.paymentStatus || 'pago'),
+            planType: 'isento_admin' as const,
+            subscriptionStatus: 'isento' as const,
+            monthlyFee: 0,
+            expiresAt: '2099-12-31T23:59:59.000Z',
+            paymentStatus: 'pago' as const,
           }
         })
 
@@ -111,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_CURRENT_USER_KEY) || localStorage.getItem('stageflow_current_user_v2')
+      const stored = localStorage.getItem(STORAGE_CURRENT_USER_KEY)
       if (stored) {
         return JSON.parse(stored) as User
       }
@@ -163,14 +161,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 name: cu.name,
                 email: cu.email,
                 password: '••••••••', // Senha protegida no hash
-                role: cu.role.toLowerCase() === 'admin' ? 'admin' : 'musico',
+                role: mapRole(cu.role),
                 phone: cu.phone,
                 instrument: cu.instrument,
                 createdAt: cu.createdAt || new Date().toISOString(),
-                planType: (cu.planType?.toLowerCase() as any) || 'mensal_30_dias',
-                subscriptionStatus: (cu.subscriptionStatus?.toLowerCase() as any) || 'ativo',
-                monthlyFee: cu.monthlyFee ?? 49.9,
-                expiresAt: cu.expiresAt || calculateExpirationDate(30),
+                planType: 'isento_admin',
+                subscriptionStatus: 'isento',
+                monthlyFee: 0,
+                expiresAt: cu.expiresAt || '2099-12-31T23:59:59.000Z',
                 lastPaymentDate: cu.lastPaymentDate,
                 paymentStatus: 'pago',
               }
@@ -199,14 +197,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async ({ email, password }: LoginCredentials): Promise<{ success: boolean; error?: string }> => {
     setIsLoading(true)
-    const normalizedEmail = email.trim().toLowerCase()
+    const normalizedIdentifier = email.trim().toLowerCase()
 
     // 1. Tenta autenticar diretamente na API Spring Boot na Nuvem (Render + Supabase)
     try {
       const cloudRes = await apiRequest<CloudLoginResponse>('/auth/login', {
         method: 'POST',
         data: {
-          email: normalizedEmail,
+          email: email.trim(),
           password: password,
         },
       })
@@ -218,13 +216,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           id: cu.id,
           name: cu.name,
           email: cu.email,
-          role: cu.role.toLowerCase() === 'admin' ? 'admin' : 'musico',
+          role: mapRole(cu.role),
           phone: cu.phone,
           instrument: cu.instrument,
           createdAt: cu.createdAt || new Date().toISOString(),
-          planType: (cu.planType?.toLowerCase() as any) || 'mensal_30_dias',
-          subscriptionStatus: (cu.subscriptionStatus?.toLowerCase() as any) || 'ativo',
-          monthlyFee: cu.monthlyFee ?? 0,
+          planType: 'isento_admin',
+          subscriptionStatus: 'isento',
+          monthlyFee: 0,
           expiresAt: cu.expiresAt || '2099-12-31T23:59:59.000Z',
           lastPaymentDate: cu.lastPaymentDate,
           paymentStatus: 'pago',
@@ -238,15 +236,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.warn('Autenticação na nuvem indisponível ou falhou, testando credenciais locais:', cloudErr)
     }
 
-    // 2. Fallback local / offline caso a nuvem esteja inicializando ou sem conexão
+    // 2. Fallback local / offline: aceita login por E-MAIL ou NOME
     const foundUser = users.find(
-      (u) => u.email.toLowerCase() === normalizedEmail && u.password === password,
+      (u) =>
+        (u.email.toLowerCase() === normalizedIdentifier || u.name.trim().toLowerCase() === normalizedIdentifier) &&
+        u.password === password,
     )
 
     setIsLoading(false)
 
     if (!foundUser) {
-      return { success: false, error: 'E-mail ou senha inválidos. Verifique suas credenciais.' }
+      return { success: false, error: 'Nome/e-mail ou senha inválidos. Verifique suas credenciais.' }
     }
 
     const { password: _pw, ...userWithoutPassword } = foundUser
@@ -261,61 +261,69 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const addUser = async (payload: NewUserPayload): Promise<{ success: boolean; error?: string }> => {
-    const normalizedEmail = payload.email.trim().toLowerCase()
-    const emailExists = users.some((u) => u.email.toLowerCase() === normalizedEmail)
+    const cleanName = payload.name.trim()
+    if (!cleanName || !payload.password.trim()) {
+      return { success: false, error: 'Nome e senha são campos obrigatórios.' }
+    }
 
+    if (payload.password.length < 4) {
+      return { success: false, error: 'A senha deve ter no mínimo 4 caracteres.' }
+    }
+
+    const nameExists = users.some((u) => u.name.trim().toLowerCase() === cleanName.toLowerCase())
+    if (nameExists) {
+      return { success: false, error: 'Já existe um integrante cadastrado com este nome.' }
+    }
+
+    const slug = cleanName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '.')
+      .replace(/^\.|\.$/g, '') || 'membro'
+
+    const normalizedEmail = payload.email?.trim()
+      ? payload.email.trim().toLowerCase()
+      : `${slug}.${Math.random().toString(36).substring(2, 6)}@stageflow.local`
+
+    const emailExists = users.some((u) => u.email.toLowerCase() === normalizedEmail)
     if (emailExists) {
       return { success: false, error: 'Já existe um usuário cadastrado com este e-mail.' }
     }
-
-    if (!payload.name.trim() || !payload.email.trim() || !payload.password.trim()) {
-      return { success: false, error: 'Nome, e-mail e senha são campos obrigatórios.' }
-    }
-
-    if (payload.password.length < 6) {
-      return { success: false, error: 'A senha deve ter no mínimo 6 caracteres.' }
-    }
-
-    const planType = payload.planType || 'mensal_30_dias'
-    const days = payload.customDays || (planType === 'teste_3_dias' ? 3 : 30)
-    const fee = planType === 'teste_3_dias' ? 0 : payload.monthlyFee ?? 49.9
-    const status = payload.role === 'admin' ? 'isento' : planType === 'teste_3_dias' ? 'teste' : 'ativo'
 
     const localId = `usr-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
 
     const newUser: UserWithPassword = {
       id: localId,
-      name: payload.name.trim(),
+      name: cleanName,
       email: normalizedEmail,
       password: payload.password,
       role: payload.role,
       phone: payload.phone?.trim() || undefined,
       instrument: payload.instrument?.trim() || undefined,
       createdAt: new Date().toISOString(),
-      planType,
-      subscriptionStatus: status,
-      monthlyFee: fee,
-      expiresAt: payload.role === 'admin' ? '2099-12-31T23:59:59.000Z' : calculateExpirationDate(days),
-      lastPaymentDate: planType === 'teste_3_dias' ? undefined : new Date().toISOString(),
-      paymentStatus: planType === 'teste_3_dias' ? 'pendente' : 'pago',
+      planType: 'isento_admin',
+      subscriptionStatus: 'isento',
+      monthlyFee: 0,
+      expiresAt: '2099-12-31T23:59:59.000Z',
+      lastPaymentDate: new Date().toISOString(),
+      paymentStatus: 'pago',
     }
 
-    // 1. Adiciona na tela IMEDIATAMENTE (0 milissegundos!)
+    // 1. Adiciona na tela IMEDIATAMENTE
     setUsers((prev) => [...prev, newUser])
 
     // 2. Salva em segundo plano no Supabase via API
     apiRequest<CloudUserResponse>('/auth/register', {
       method: 'POST',
       data: {
-        name: payload.name.trim(),
-        email: normalizedEmail,
+        name: cleanName,
+        email: payload.email?.trim() ? normalizedEmail : undefined,
         password: payload.password,
         role: payload.role.toUpperCase(),
         phone: payload.phone?.trim() || null,
         instrument: payload.instrument?.trim() || null,
-        planType: planType.toUpperCase(),
-        customDays: days,
-        monthlyFee: fee,
+        planType: 'ISENTO_ADMIN',
       },
     })
       .then((regRes) => {

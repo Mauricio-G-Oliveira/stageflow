@@ -42,6 +42,7 @@ public class MusicoService {
         existente.setCachePadrao(atualizacao.getCachePadrao());
         existente.setChavePix(atualizacao.getChavePix());
         existente.setAtivo(atualizacao.getAtivo());
+        existente.setCategoria(atualizacao.getCategoria());
 
         return musicoRepository.save(existente);
     }

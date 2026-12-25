@@ -63,6 +63,13 @@ public class Evento {
     @Column(columnDefinition = "TEXT")
     private String observacoes;
 
+    private String linkMapa;
+    private Boolean temConsumacao;
+    private String repertorioPdfNome;
+
+    @Column(columnDefinition = "TEXT")
+    private String repertorioPdfUrl;
+
     @Column(name = "tenant_id", nullable = false)
     private String tenantId;
 
@@ -156,6 +163,18 @@ public class Evento {
 
     public String getObservacoes() { return observacoes; }
     public void setObservacoes(String observacoes) { this.observacoes = observacoes; }
+
+    public String getLinkMapa() { return linkMapa; }
+    public void setLinkMapa(String linkMapa) { this.linkMapa = linkMapa; }
+
+    public Boolean getTemConsumacao() { return temConsumacao; }
+    public void setTemConsumacao(Boolean temConsumacao) { this.temConsumacao = temConsumacao; }
+
+    public String getRepertorioPdfNome() { return repertorioPdfNome; }
+    public void setRepertorioPdfNome(String repertorioPdfNome) { this.repertorioPdfNome = repertorioPdfNome; }
+
+    public String getRepertorioPdfUrl() { return repertorioPdfUrl; }
+    public void setRepertorioPdfUrl(String repertorioPdfUrl) { this.repertorioPdfUrl = repertorioPdfUrl; }
 
     public String getTenantId() { return tenantId; }
     public void setTenantId(String tenantId) { this.tenantId = tenantId; }

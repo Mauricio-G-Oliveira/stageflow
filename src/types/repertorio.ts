@@ -15,6 +15,7 @@ export interface Musica {
   duracao?: string
   linkCifra?: string
   linkAudio?: string
+  linkYoutube?: string
   observacoes?: string
   documento?: DocumentoAnexo
   ativa: boolean

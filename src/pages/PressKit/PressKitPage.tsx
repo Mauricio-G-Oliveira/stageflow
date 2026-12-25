@@ -20,6 +20,7 @@ import {
   AlertTriangle,
   Zap,
 } from 'lucide-react'
+import { useAuth } from '../../hooks/useAuth'
 import { pressKitService, type PressKitData, type CanalInputRider } from '../../services/pressKitService'
 import { bandaConfigService } from '../../services/bandaConfigService'
 import { Button } from '../../components/Button/Button'
@@ -48,6 +49,8 @@ function YoutubeIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
 type TabType = 'presskit' | 'rider'
 
 export function PressKitPage() {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'admin'
   const [data, setData] = useState<PressKitData>(pressKitService.getData())
   const [activeTab, setActiveTab] = useState<TabType>('presskit')
   const [isEditing, setIsEditing] = useState(false)
@@ -207,11 +210,8 @@ export function PressKitPage() {
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-white flex items-center gap-2">
                 <Sparkles className="w-6 h-6 text-teal-400" />
-                Material Oficial & Divulgação • {data.nomeBanda}
+                Material Oficial & Divulgação • {data.nomeBanda || 'Mauricio G. Oliveira'}
               </h1>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/20 font-semibold">
-                Banda Única
-              </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-400">
               Apresentação comercial para clientes e rider técnico separado para eventos com som terceirizado.
@@ -239,14 +239,16 @@ export function PressKitPage() {
               Imprimir / PDF
             </Button>
 
-            <Button
-              variant="primary"
-              size="md"
-              onClick={handleOpenEditModal}
-              leftIcon={<Edit2 className="w-4 h-4" />}
-            >
-              Editar {activeTab === 'presskit' ? 'Press Kit' : 'Rider'}
-            </Button>
+            {isAdmin && (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={handleOpenEditModal}
+                leftIcon={<Edit2 className="w-4 h-4" />}
+              >
+                Editar {activeTab === 'presskit' ? 'Press Kit' : 'Rider'}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -297,15 +299,21 @@ export function PressKitPage() {
               <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center p-6 sm:p-8">
                 {/* Band Photo */}
                 <div className="md:col-span-5 relative group">
-                  <div className="aspect-4/3 rounded-xl overflow-hidden border-2 border-teal-400/30 shadow-2xl bg-slate-950">
-                    <img
-                      src={data.fotoBandaUrl}
-                      alt={data.nomeBanda}
-                      className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-                  <div className="absolute bottom-2 left-2 right-2 bg-black/60 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[10px] text-teal-200 text-center font-medium">
-                    Foto Promocional Oficial
+                  <div className="aspect-4/3 rounded-xl overflow-hidden border-2 border-teal-400/30 shadow-2xl bg-slate-950 flex items-center justify-center">
+                    {data.fotoBandaUrl ? (
+                      <img
+                        src={data.fotoBandaUrl}
+                        alt={data.nomeBanda || 'Foto da Banda'}
+                        className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="text-center p-6 space-y-2">
+                        <Sparkles className="w-10 h-10 text-teal-400/60 mx-auto" />
+                        <p className="text-xs text-teal-200/80">
+                          {isAdmin ? 'Clique em "Editar Press Kit" para adicionar a foto oficial.' : 'Foto promocional não cadastrada.'}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -316,33 +324,39 @@ export function PressKitPage() {
                   </span>
 
                   <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-                    {data.nomeBanda}
+                    {data.nomeBanda || 'Mauricio G. Oliveira'}
                   </h2>
 
                   <p className="text-sm sm:text-base text-teal-100 leading-relaxed font-medium">
-                    {data.slogan}
+                    {data.slogan || 'Apresentação comercial ainda não preenchida.'}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-2 pt-2">
-                    {data.generos.map((gen, idx) => (
-                      <span
-                        key={idx}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-black/30 border border-white/15 text-teal-200 font-medium"
-                      >
-                        {gen}
-                      </span>
-                    ))}
-                  </div>
+                  {data.generos.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
+                      {data.generos.map((gen, idx) => (
+                        <span
+                          key={idx}
+                          className="text-xs px-2.5 py-1 rounded-lg bg-black/30 border border-white/15 text-teal-200 font-medium"
+                        >
+                          {gen}
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-4 text-xs text-teal-200/90 pt-3 border-t border-white/15">
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-teal-300" />
-                      Base: <strong>{data.cidadeOrigem}</strong>
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Users className="w-4 h-4 text-teal-300" />
-                      Formação: <strong>{data.formacaoPalco.descricao}</strong>
-                    </span>
+                    {data.cidadeOrigem && (
+                      <span className="flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-teal-300" />
+                        Base: <strong>{data.cidadeOrigem}</strong>
+                      </span>
+                    )}
+                    {data.formacaoPalco.descricao && (
+                      <span className="flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-teal-300" />
+                        Formação: <strong>{data.formacaoPalco.descricao}</strong>
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

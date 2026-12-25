@@ -1,58 +1,6 @@
 import type { Evento, NovoEventoPayload } from '../types/evento'
 
-const STORAGE_KEY = 'stageflow_eventos_v2'
-
-const INITIAL_EVENTS: Evento[] = [
-  {
-    id: 'evt-casamento-juliana-rafael',
-    titulo: 'Casamento Juliana & Rafael',
-    tipoEvento: 'casamento',
-    data: '2026-10-17',
-    status: 'confirmado',
-    horarioMontagem: '16:00',
-    horarioPassagemSom: '18:00',
-    horarioInicioShow: '22:00',
-    tempoShowMinutos: 180, // 3 horas de show
-    numeroSets: 2,
-    intervaloMinutos: 20,
-    localNome: 'Espaço Villa Bisutti - Salão Cristal',
-    endereco: 'Rua Casa do Ator, 600',
-    cidade: 'São Paulo',
-    estado: 'SP',
-    contratanteNome: 'Juliana Mendes de Castro',
-    contratanteTelefone: '(11) 98765-4321',
-    contratanteEmail: 'juliana.mendes@gmail.com',
-    contratanteDocumento: '345.890.123-04',
-    fechadoPor: {
-      nome: 'Mauricio G. Oliveira',
-      comissaoPorcentagem: 10,
-      comissaoValor: 600,
-    },
-    cacheTotal: 6000,
-    cachePorMusico: 1080, // (R$ 6.000 - R$ 600 comissão) / 5 músicos = R$ 1.080 por músico
-    valorSinal: 3000,
-    dataVencimentoSinal: '2026-09-30',
-    formaPagamento: 'pix',
-    chavePixPagamento: 'mauriciogoulart.deoliveira37@gmail.com',
-    musicosEscalados: [
-      { musicoId: 'mus-1', nome: 'Mauricio G. Oliveira', instrumento: 'Baixo / Voz', cache: 1080, confirmado: true },
-      { musicoId: 'mus-2', nome: 'Vocalista Convidada', instrumento: 'Voz Principal', cache: 1080, confirmado: true },
-      { musicoId: 'mus-3', nome: 'Guitarrista', instrumento: 'Guitarra / Violão', cache: 1080, confirmado: true },
-      { musicoId: 'mus-4', nome: 'Tecladista', instrumento: 'Teclado / Piano', cache: 1080, confirmado: true },
-      { musicoId: 'mus-5', nome: 'Baterista', instrumento: 'Bateria', cache: 1080, confirmado: true },
-    ],
-    equipamentos: [
-      'Sistema de PA e Subwoofer',
-      'Mesa de som digital + cabeamento',
-      '5 Fones in-ear para retorno',
-      'Microfones sem fio para voz',
-      'Régua de energia 110v/220v aterrada',
-    ],
-    observacoes: 'Montagem antecipada obrigatória antes das 17h para não coincidir com a chegada dos decoradores.',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-]
+const STORAGE_KEY = 'stageflow_eventos_v3'
 
 export interface RelatorioFechador {
   fechadorNome: string
@@ -80,8 +28,8 @@ class EventoService {
     } catch (e) {
       console.error('Erro ao ler eventos do localStorage:', e)
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_EVENTS))
-    return INITIAL_EVENTS
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([]))
+    return []
   }
 
   private setStorage(eventos: Evento[]): void {

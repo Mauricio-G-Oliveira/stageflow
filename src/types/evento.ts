@@ -45,6 +45,8 @@ export interface Evento {
   endereco: string
   cidade: string
   estado: string
+  linkMapa?: string
+  temConsumacao?: boolean
 
   // Dados do Contratante
   contratanteNome: string
@@ -55,7 +57,7 @@ export interface Evento {
   // Quem Fechou o Show na Banda
   fechadoPor: FechadorEvento
 
-  // Financeiro & Rateio (Padrão Banda 5+ Músicos)
+  // Financeiro & Rateio (Valor total do contrato + 10% comissão)
   cacheTotal: number
   cachePorMusico: number
   valorSinal: number
@@ -63,11 +65,13 @@ export interface Evento {
   formaPagamento: 'pix' | 'transferencia' | 'dinheiro' | 'cartao' | 'a_combinar'
   chavePixPagamento?: string
 
-  // Escalação da Banda (5+ Músicos)
+  // Escalação da Banda
   musicosEscalados: MusicoEscalado[]
 
-  // Repertório & Equipamentos
+  // Repertório & PDF do Show
   repertorioIds?: string[]
+  repertorioPdfNome?: string
+  repertorioPdfUrl?: string
   equipamentos?: string[]
   observacoes?: string
 

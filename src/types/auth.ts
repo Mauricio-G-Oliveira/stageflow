@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'musico' | 'produtor'
+export type UserRole = 'admin' | 'musico' | 'produtor' | 'roadie'
 
 export type SubscriptionStatus = 'ativo' | 'vencido' | 'teste' | 'isento'
 export type PlanType = 'mensal_30_dias' | 'teste_3_dias' | 'isento_admin'
@@ -35,7 +35,7 @@ export interface LoginCredentials {
 
 export interface NewUserPayload {
   name: string
-  email: string
+  email?: string
   password: string
   role: UserRole
   phone?: string
