@@ -35,6 +35,7 @@ export function AgendaPage() {
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date())
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingEvento, setEditingEvento] = useState<Evento | null>(null)
+  const [viewingEvento, setViewingEvento] = useState<Evento | null>(null)
   const [activeTab, setActiveTab] = useState<'geral' | 'horarios' | 'financeiro' | 'equipe'>('geral')
   const [notification, setNotification] = useState<string | null>(null)
 
@@ -461,8 +462,8 @@ export function AgendaPage() {
             {/* List for the selected day */}
             <div className="pt-4 space-y-3">
               {eventsForSelectedDate.length === 0 ? (
-                <div className="text-center py-10 space-y-2">
-                  <CalendarIcon className="w-10 h-10 text-slate-700 mx-auto" />
+                <div className="text-center py-6 space-y-3">
+                  <CalendarIcon className="w-9 h-9 text-slate-700 mx-auto" />
                   <p className="text-xs text-slate-400">Nenhum show marcado para esta data.</p>
                   {isAdmin && (
                     <Button
@@ -473,6 +474,37 @@ export function AgendaPage() {
                     >
                       + Agendar show neste dia
                     </Button>
+                  )}
+                  {eventos.length > 0 && (
+                    <div className="pt-3 border-t border-slate-800/80 text-left space-y-2">
+                      <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                        Shows agendados ({eventos.length}) — clique para ver detalhes:
+                      </span>
+                      <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                        {eventos.map((evt) => (
+                          <button
+                            key={evt.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedDate(evt.data)
+                              setCurrentMonth(new Date(evt.data + 'T12:00:00'))
+                              setViewingEvento(evt)
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-teal-500/40 transition-all flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <span className="text-xs font-bold text-white block truncate">{evt.titulo}</span>
+                              <span className="text-[11px] text-slate-400 block truncate">
+                                {evt.localNome || 'Local a definir'} • Show {evt.horarioInicioShow}
+                              </span>
+                            </div>
+                            <span className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-teal-500/10 text-teal-300 border border-teal-500/20">
+                              {new Date(evt.data + 'T00:00:00').toLocaleDateString('pt-BR')}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
               ) : (
@@ -648,6 +680,7 @@ export function AgendaPage() {
                 onClick={() => {
                   setSelectedDate(evt.data)
                   setCurrentMonth(new Date(evt.data + 'T12:00:00'))
+                  setViewingEvento(evt)
                 }}
                 className={`cursor-pointer p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
                   selectedDate === evt.data
@@ -710,6 +743,175 @@ export function AgendaPage() {
           </div>
         )}
       </div>
+
+      {/* MODAL: Detalhes do Show (para todos os usuários) */}
+      {viewingEvento && (
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setViewingEvento(null)
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in"
+        >
+          <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[82vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div>
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30 inline-block mb-1.5">
+                  {new Date(viewingEvento.data + 'T00:00:00').toLocaleDateString('pt-BR', {
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </span>
+                <h3 className="text-lg font-bold text-white">{viewingEvento.titulo}</h3>
+                <p className="text-xs text-slate-400 capitalize">
+                  {viewingEvento.tipoEvento.replace('_', ' ')} •{' '}
+                  {viewingEvento.status === 'confirmado'
+                    ? 'Confirmado'
+                    : viewingEvento.status === 'orcamento'
+                      ? 'Em negociação'
+                      : viewingEvento.status}
+                </p>
+              </div>
+              <button
+                onClick={() => setViewingEvento(null)}
+                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Chegada / Montagem</span>
+                <strong className="text-white text-sm">{viewingEvento.horarioMontagem}</strong>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Passagem de Som</span>
+                <strong className="text-white text-sm">{viewingEvento.horarioPassagemSom}</strong>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Início do Show</span>
+                <strong className="text-teal-300 text-sm">{viewingEvento.horarioInicioShow}</strong>
+              </div>
+              <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <span className="text-[10px] text-slate-500 block">Duração</span>
+                <strong className="text-white text-sm">
+                  {Math.round(((viewingEvento.tempoShowMinutos || 180) / 60) * 10) / 10}h
+                </strong>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2 text-xs">
+              <div className="flex items-start gap-2 text-slate-300">
+                <MapPin className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="text-white block">{viewingEvento.localNome || 'Local a definir'}</strong>
+                  <span className="text-slate-400">
+                    {[viewingEvento.endereco, viewingEvento.cidade, viewingEvento.estado].filter(Boolean).join(' • ') || 'Endereço não informado'}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-slate-300">
+                <span>
+                  Consumação para a banda:{' '}
+                  <strong className="text-white">{viewingEvento.temConsumacao ? 'Sim' : 'Não'}</strong>
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                {viewingEvento.linkMapa && (
+                  <a
+                    href={viewingEvento.linkMapa}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Abrir Localização no Mapa
+                  </a>
+                )}
+                {viewingEvento.repertorioPdfUrl && (
+                  <a
+                    href={viewingEvento.repertorioPdfUrl}
+                    download={viewingEvento.repertorioPdfNome || 'repertorio-show.pdf'}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-500/15 border border-teal-500/30 text-teal-300 hover:bg-teal-500/25 font-semibold"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    {viewingEvento.repertorioPdfNome || 'Baixar Repertório PDF'}
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {viewingEvento.observacoes && (
+              <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-300">
+                <span className="text-[10px] text-slate-500 uppercase font-semibold block mb-1">Observações</span>
+                {viewingEvento.observacoes}
+              </div>
+            )}
+
+            {isAdmin && (
+              <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Valor Total do Contrato:</span>
+                  <strong className="text-emerald-400 text-sm">
+                    R$ {viewingEvento.cacheTotal.toLocaleString('pt-BR')}
+                  </strong>
+                </div>
+                {viewingEvento.fechadoPor?.nome && (
+                  <div className="flex items-center justify-between text-slate-300">
+                    <span>Fechado por: <strong>{viewingEvento.fechadoPor.nome}</strong></span>
+                    <span className="text-amber-300">
+                      Comissão (10%): R$ {(viewingEvento.fechadoPor.comissaoValor || 0).toLocaleString('pt-BR')}
+                    </span>
+                  </div>
+                )}
+                {viewingEvento.contratanteNome && (
+                  <div className="text-slate-400 pt-1 border-t border-slate-800/80">
+                    Contratante: <strong className="text-slate-200">{viewingEvento.contratanteNome}</strong>
+                    {viewingEvento.contratanteTelefone ? ` • ${viewingEvento.contratanteTelefone}` : ''}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              {isAdmin && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      const target = viewingEvento
+                      setViewingEvento(null)
+                      handleEditModal(target)
+                    }}
+                  >
+                    Editar Show
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    leftIcon={<FileText className="w-3.5 h-3.5" />}
+                    onClick={() => {
+                      const target = viewingEvento
+                      setViewingEvento(null)
+                      handleGerarContratoDireto(target)
+                    }}
+                  >
+                    Gerar Contrato
+                  </Button>
+                </>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => setViewingEvento(null)}>
+                Fechar
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL: Criar / Editar Evento */}
       {isModalOpen && (
