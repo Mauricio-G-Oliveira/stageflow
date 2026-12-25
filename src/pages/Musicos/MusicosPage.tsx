@@ -43,7 +43,7 @@ const FUNCOES_TECNICAS_SUGESTO = [
 ]
 
 export function MusicosPage() {
-  const { user, addUser } = useAuth()
+  const { user, users, addUser } = useAuth()
   const isAdmin = user?.role === 'admin'
   const [equipe, setEquipe] = useState<Musico[]>([])
   const [activeTab, setActiveTab] = useState<'todos' | 'musico' | 'tecnico'>('todos')
@@ -64,6 +64,10 @@ export function MusicosPage() {
   const [observacoes, setObservacoes] = useState('')
   const [criarAcesso, setCriarAcesso] = useState(true)
   const [senhaAcesso, setSenhaAcesso] = useState('')
+
+  const hasLoginAccount = users.some(
+    (u) => u.name.trim().toLowerCase() === nome.trim().toLowerCase()
+  )
 
   const loadData = async () => {
     const list = await musicoService.listarTodos()
@@ -125,7 +129,7 @@ export function MusicosPage() {
       return
     }
 
-    if (!editingId && criarAcesso && senhaAcesso.trim().length < 4) {
+    if (!hasLoginAccount && criarAcesso && senhaAcesso.trim().length < 4) {
       alert('Para criar o acesso de login, digite uma senha simples com pelo menos 4 caracteres.')
       return
     }
@@ -145,30 +149,33 @@ export function MusicosPage() {
 
     if (editingId) {
       await musicoService.atualizar(editingId, payload)
-      setNotification('Dados atualizados com sucesso!')
     } else {
       await musicoService.criar(payload)
+    }
 
-      if (criarAcesso) {
-        const res = await addUser({
-          name: nome.trim(),
-          password: senhaAcesso.trim(),
-          role: categoria === 'tecnico' ? 'roadie' : 'musico',
-          phone: telefone.trim() || undefined,
-          instrument: instrumentoPrincipal.trim(),
-        })
-        if (res.success) {
-          setNotification(`Cadastrado! Acesso criado — Login: "${nome.trim()}" | Senha: "${senhaAcesso.trim()}"`)
-        } else {
-          setNotification(`Integrante salvo na equipe! (Aviso de acesso: ${res.error})`)
-        }
-      } else {
+    if (!hasLoginAccount && criarAcesso) {
+      const res = await addUser({
+        name: nome.trim(),
+        password: senhaAcesso.trim(),
+        role: categoria === 'tecnico' ? 'roadie' : 'musico',
+        phone: telefone.trim() || undefined,
+        instrument: instrumentoPrincipal.trim(),
+      })
+      if (res.success) {
         setNotification(
-          categoria === 'musico'
-            ? 'Novo músico adicionado à formação!'
-            : 'Novo profissional técnico adicionado à equipe!'
+          `${editingId ? 'Dados atualizados' : 'Cadastrado'}! Acesso criado — Login: "${nome.trim()}" | Senha: "${senhaAcesso.trim()}"`
         )
+      } else {
+        setNotification(`Integrante salvo na equipe! (Aviso de acesso: ${res.error})`)
       }
+    } else if (editingId) {
+      setNotification('Dados atualizados com sucesso!')
+    } else {
+      setNotification(
+        categoria === 'musico'
+          ? 'Novo músico adicionado à formação!'
+          : 'Novo profissional técnico adicionado à equipe!'
+      )
     }
 
     await loadData()
@@ -576,7 +583,7 @@ export function MusicosPage() {
                 />
               </div>
 
-              {!editingId && (
+              {!hasLoginAccount ? (
                 <div className="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/30 space-y-3">
                   <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-teal-300">
                     <input
@@ -600,9 +607,13 @@ export function MusicosPage() {
                     />
                   )}
                 </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300">
+                  Este integrante já possui acesso de login ativo (Login: &quot;{nome.trim()}&quot;). Para trocar a senha ou copiar os dados, acesse Configurações &gt; Acessos da Banda.
+                </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="sticky bottom-0 bg-slate-900 flex items-center justify-end gap-3 pt-3 pb-1 border-t border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
