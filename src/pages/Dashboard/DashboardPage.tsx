@@ -65,10 +65,10 @@ export function DashboardPage() {
               Painel Exclusivo da Banda
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              {bandaConfig.nomeBanda}
+              {bandaConfig.nomeBanda || 'Mauricio G. Oliveira'}
             </h1>
             <p className="text-sm text-teal-100/90 max-w-xl">
-              Bem-vindo, <strong>{user?.name}</strong>! Este painel é dedicado exclusivamente para gerenciar os shows, orçamentos para clientes, repertório, equipe (4 músicos + roadie) e inventário de som da sua banda.
+              Bem-vindo, <strong>{user?.name}</strong>! Gerencie shows, orçamentos, repertório, equipe e inventário da banda em um só lugar.
             </p>
           </div>
 
@@ -84,27 +84,31 @@ export function DashboardPage() {
               </Button>
             </Link>
 
-            <Link to="/orcamentos">
-              <Button
-                variant="secondary"
-                size="md"
-                leftIcon={<FileSpreadsheet className="w-4 h-4 text-teal-300" />}
-                className="bg-white/10 hover:bg-white/20 border border-white/20 text-white backdrop-blur-md"
-              >
-                + Novo Orçamento
-              </Button>
-            </Link>
+            {user?.role === 'admin' && (
+              <>
+                <Link to="/orcamentos">
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    leftIcon={<FileSpreadsheet className="w-4 h-4 text-teal-300" />}
+                    className="bg-white/10 hover:bg-white/20 border border-white/20 text-white backdrop-blur-md"
+                  >
+                    + Novo Orçamento
+                  </Button>
+                </Link>
 
-            <Link to="/agenda">
-              <Button
-                variant="primary"
-                size="md"
-                leftIcon={<PlusCircle className="w-4 h-4" />}
-                className="bg-white text-[#0e6f5c] hover:bg-teal-50 font-bold shadow-lg"
-              >
-                Novo Show
-              </Button>
-            </Link>
+                <Link to="/agenda">
+                  <Button
+                    variant="secondary"
+                    size="md"
+                    leftIcon={<PlusCircle className="w-4 h-4 text-[#0e6f5c]" />}
+                    className="!bg-white !text-[#0e6f5c] hover:!bg-teal-50 font-bold shadow-lg border-0"
+                  >
+                    Novo Show
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
