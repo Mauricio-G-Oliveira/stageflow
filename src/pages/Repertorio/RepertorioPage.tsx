@@ -926,70 +926,64 @@ export function RepertorioPage() {
             </div>
           </div>
 
-          {/* Stage Content */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className={`grid gap-6 ${stageSheet === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
-              {(stageSheet === '1' || stageSheet === 'both') && (
-                <div className="space-y-3">
-                  {stageSheet === 'both' && (
-                    <div className="text-xs font-extrabold uppercase tracking-widest text-teal-400 border-b border-teal-500/30 pb-1">
-                      Folha 1
-                    </div>
-                  )}
-                  <div className={stageSheet === 'both' ? 'columns-1 sm:columns-2 gap-4 space-y-3' : 'columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-4'}>
-                    {parseBlocks(stageSetlist.folha1).map((blk, idx) => (
-                      <div key={idx} className="break-inside-avoid rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
-                        <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-teal-300 border-l-4 border-teal-400 pl-2">
-                          {blk.title}
-                        </div>
-                        <ul className="space-y-1 pl-2">
-                          {blk.songs.map((song, sIdx) => (
-                            <li
-                              key={sIdx}
-                              className={`font-semibold text-white leading-snug ${
-                                stageFontSize === 'sm' ? 'text-sm' : stageFontSize === 'lg' ? 'text-xl' : 'text-base'
-                              }`}
-                            >
-                              {song.replace(/\(([^)]+)\)/g, ' · [$1]')}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+          {/* Stage Content — Zero Scroll (tudo na mesma tela) */}
+          <div className="flex-1 overflow-hidden p-2.5 sm:p-3">
+            <div className={`h-full grid gap-3 ${stageSheet === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+              {(['1', '2'] as const)
+                .filter((sheet) => stageSheet === 'both' || stageSheet === sheet)
+                .map((sheet) => {
+                  const blocks = parseBlocks(sheet === '1' ? stageSetlist.folha1 : stageSetlist.folha2)
+                  const isSheet1 = sheet === '1'
+                  const gridCols =
+                    stageSheet === 'both'
+                      ? 'grid-cols-2 sm:grid-cols-3'
+                      : blocks.length <= 6
+                        ? 'grid-cols-2 sm:grid-cols-3'
+                        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+                  const textSizeClass =
+                    stageFontSize === 'sm'
+                      ? 'text-[11px] sm:text-xs leading-tight'
+                      : stageFontSize === 'lg'
+                        ? 'text-sm sm:text-base leading-snug'
+                        : 'text-xs sm:text-[13px] leading-tight'
 
-              {(stageSheet === '2' || stageSheet === 'both') && (
-                <div className="space-y-3">
-                  {stageSheet === 'both' && (
-                    <div className="text-xs font-extrabold uppercase tracking-widest text-amber-400 border-b border-amber-500/30 pb-1">
-                      Folha 2
-                    </div>
-                  )}
-                  <div className={stageSheet === 'both' ? 'columns-1 sm:columns-2 gap-4 space-y-3' : 'columns-1 sm:columns-2 lg:columns-3 gap-5 space-y-4'}>
-                    {parseBlocks(stageSetlist.folha2).map((blk, idx) => (
-                      <div key={idx} className="break-inside-avoid rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-1.5">
-                        <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-300 border-l-4 border-amber-400 pl-2">
-                          {blk.title}
+                  return (
+                    <div key={sheet} className="h-full flex flex-col overflow-hidden">
+                      {stageSheet === 'both' && (
+                        <div
+                          className={`text-[11px] font-extrabold uppercase tracking-widest border-b pb-1 mb-2 shrink-0 ${
+                            isSheet1 ? 'text-teal-400 border-teal-500/30' : 'text-amber-400 border-amber-500/30'
+                          }`}
+                        >
+                          Folha {sheet}
                         </div>
-                        <ul className="space-y-1 pl-2">
-                          {blk.songs.map((song, sIdx) => (
-                            <li
-                              key={sIdx}
-                              className={`font-semibold text-white leading-snug ${
-                                stageFontSize === 'sm' ? 'text-sm' : stageFontSize === 'lg' ? 'text-xl' : 'text-base'
+                      )}
+                      <div className={`grid ${gridCols} gap-2 auto-rows-min overflow-hidden`}>
+                        {blocks.map((blk, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-lg bg-slate-950 border border-slate-800/90 px-2.5 py-2 space-y-1"
+                          >
+                            <div
+                              className={`text-[11px] sm:text-xs font-extrabold uppercase tracking-wide border-l-3 pl-1.5 truncate ${
+                                isSheet1 ? 'text-teal-300 border-teal-400' : 'text-amber-300 border-amber-400'
                               }`}
                             >
-                              {song.replace(/\(([^)]+)\)/g, ' · [$1]')}
-                            </li>
-                          ))}
-                        </ul>
+                              {blk.title}
+                            </div>
+                            <ul className="space-y-0.5 pl-1.5">
+                              {blk.songs.map((song, sIdx) => (
+                                <li key={sIdx} className={`font-semibold text-white truncate ${textSizeClass}`}>
+                                  {song.replace(/\(([^)]+)\)/g, ' · [$1]')}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+                    </div>
+                  )
+                })}
             </div>
           </div>
         </div>
