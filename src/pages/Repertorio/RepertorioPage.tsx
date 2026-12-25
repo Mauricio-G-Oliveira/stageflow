@@ -86,16 +86,16 @@ export function RepertorioPage() {
       dataUrl,
       atualizadoEm: new Date().toISOString(),
     }
-    repertorioService.saveGeneralPdf(novoPdf)
+    await repertorioService.saveGeneralPdf(novoPdf)
     setGeneralPdf(novoPdf)
     setNotification(`PDF geral do repertório atualizado: ${file.name}`)
     setTimeout(() => setNotification(null), 3500)
     e.target.value = ''
   }
 
-  const handleRemoveGeneralPdf = () => {
+  const handleRemoveGeneralPdf = async () => {
     if (!window.confirm('Remover o PDF geral do repertório?')) return
-    repertorioService.removeGeneralPdf()
+    await repertorioService.removeGeneralPdf()
     setGeneralPdf(null)
     setNotification('PDF geral removido.')
     setTimeout(() => setNotification(null), 3000)
@@ -535,8 +535,13 @@ export function RepertorioPage() {
 
       {/* Modal Nova Música com Anexo PDF/Word e YouTube */}
       {isModalOpen && isAdmin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsModalOpen(false)
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in"
+        >
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4 max-h-[82vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Music2 className="w-4 h-4 text-teal-400" />

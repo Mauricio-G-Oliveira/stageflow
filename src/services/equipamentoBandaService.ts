@@ -1,18 +1,62 @@
-import type { EquipamentoBanda, NovoEquipamentoBandaPayload } from '../types/equipamentoBanda'
+import type { CategoriaEquipamentoBanda, EquipamentoBanda, NovoEquipamentoBandaPayload } from '../types/equipamentoBanda'
+import { apiRequest } from './apiClient'
 
 const STORAGE_KEY = 'stageflow_equipamentos_banda_v2'
+
+interface BackendEquipamentoBanda {
+  id: string
+  nome: string
+  categoria: string
+  marcaModelo?: string
+  quantidade: number
+  valorPago: number
+  dataCompra: string
+  formaPagamento?: string
+  quemPagou?: string
+  observacoes?: string
+  createdAt?: string
+}
+
+function fromBackend(b: BackendEquipamentoBanda): EquipamentoBanda {
+  return {
+    id: b.id,
+    nome: b.nome,
+    categoria: (b.categoria || 'outros') as CategoriaEquipamentoBanda,
+    marcaModelo: b.marcaModelo || undefined,
+    quantidade: b.quantidade ?? 1,
+    valorPago: Number(b.valorPago || 0),
+    dataCompra: b.dataCompra || new Date().toISOString().split('T')[0],
+    formaCompra: b.formaPagamento || '',
+    quemPagou: b.quemPagou || '',
+    estado: 'bom',
+    observacoes: b.observacoes || undefined,
+    createdAt: b.createdAt || new Date().toISOString(),
+    updatedAt: b.createdAt || new Date().toISOString(),
+  }
+}
+
+function toBackend(p: Partial<NovoEquipamentoBandaPayload>) {
+  return {
+    nome: p.nome,
+    categoria: p.categoria || 'outros',
+    marcaModelo: p.marcaModelo || null,
+    quantidade: p.quantidade ?? 1,
+    valorPago: p.valorPago ?? 0,
+    dataCompra: p.dataCompra || new Date().toISOString().split('T')[0],
+    formaPagamento: p.formaCompra || '',
+    quemPagou: p.quemPagou || '',
+    observacoes: p.observacoes || null,
+  }
+}
 
 class EquipamentoBandaService {
   private getStorage(): EquipamentoBanda[] {
     try {
       const data = localStorage.getItem(STORAGE_KEY)
-      if (data) {
-        return JSON.parse(data)
-      }
+      if (data) return JSON.parse(data)
     } catch (e) {
-      console.error('Erro ao ler inventário do localStorage:', e)
+      console.error('Erro ao ler inventário do cache:', e)
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([]))
     return []
   }
 
@@ -20,47 +64,51 @@ class EquipamentoBandaService {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
     } catch (e) {
-      console.error('Erro ao salvar inventário no localStorage:', e)
+      console.error('Erro ao salvar inventário no cache:', e)
     }
   }
 
   async listarTodos(): Promise<EquipamentoBanda[]> {
-    return this.getStorage()
+    try {
+      const data = await apiRequest<BackendEquipamentoBanda[]>('/equipamentos')
+      const mapped = data.map(fromBackend)
+      this.setStorage(mapped)
+      return mapped
+    } catch (e) {
+      console.warn('Falha ao buscar equipamentos do servidor, usando cache local:', e)
+      return this.getStorage()
+    }
   }
 
   async criar(payload: NovoEquipamentoBandaPayload): Promise<EquipamentoBanda> {
+    const created = await apiRequest<BackendEquipamentoBanda>('/equipamentos', {
+      method: 'POST',
+      data: toBackend(payload),
+    })
+    const mapped = fromBackend(created)
     const list = this.getStorage()
-    const now = new Date().toISOString()
-    const novo: EquipamentoBanda = {
-      ...payload,
-      id: `eqp-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      createdAt: now,
-      updatedAt: now,
-    }
-    const updated = [novo, ...list]
-    this.setStorage(updated)
-    return novo
+    this.setStorage([mapped, ...list])
+    return mapped
   }
 
   async atualizar(id: string, payload: Partial<NovoEquipamentoBandaPayload>): Promise<EquipamentoBanda | null> {
     const list = this.getStorage()
-    const index = list.findIndex((e) => e.id === id)
-    if (index === -1) return null
+    const existing = list.find((e) => e.id === id)
+    const merged = existing ? { ...existing, ...payload } : payload
 
-    const updated: EquipamentoBanda = {
-      ...list[index],
-      ...payload,
-      updatedAt: new Date().toISOString(),
-    }
-    list[index] = updated
-    this.setStorage(list)
-    return updated
+    const updated = await apiRequest<BackendEquipamentoBanda>(`/equipamentos/${id}`, {
+      method: 'PUT',
+      data: toBackend(merged),
+    })
+    const mapped = fromBackend(updated)
+    this.setStorage(list.map((e) => (e.id === id ? mapped : e)))
+    return mapped
   }
 
   async excluir(id: string): Promise<boolean> {
+    await apiRequest(`/equipamentos/${id}`, { method: 'DELETE' })
     const list = this.getStorage()
-    const filtered = list.filter((e) => e.id !== id)
-    this.setStorage(filtered)
+    this.setStorage(list.filter((e) => e.id !== id))
     return true
   }
 }
