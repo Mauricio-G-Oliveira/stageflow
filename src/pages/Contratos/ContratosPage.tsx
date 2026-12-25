@@ -81,7 +81,7 @@ export function ContratosPage() {
       estado: 'SP',
       contratanteNome: 'Nome do Cliente / Contratante',
       contratanteTelefone: '(11) 99999-9999',
-      contratanteEmail: 'cliente@exemplo.com',
+      contratanteEmail: '',
       contratanteDocumento: '000.000.000-00',
       fechadoPor: { nome: 'Mauricio G. Oliveira' },
       cacheTotal: 5000,

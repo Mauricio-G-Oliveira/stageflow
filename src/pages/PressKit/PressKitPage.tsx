@@ -684,7 +684,7 @@ export function PressKitPage() {
                 <>
                   <Input
                     label="Nome da Banda (ou Provisório)"
-                    placeholder="Ex: [NOME DA BANDA]"
+                    placeholder="Opcional — deixe vazio ou digite o nome da banda"
                     value={nomeBanda}
                     onChange={(e) => setNomeBanda(e.target.value)}
                     required
