@@ -43,7 +43,7 @@ const FUNCOES_TECNICAS_SUGESTO = [
 ]
 
 export function MusicosPage() {
-  const { user } = useAuth()
+  const { user, addUser } = useAuth()
   const isAdmin = user?.role === 'admin'
   const [equipe, setEquipe] = useState<Musico[]>([])
   const [activeTab, setActiveTab] = useState<'todos' | 'musico' | 'tecnico'>('todos')
@@ -60,8 +60,10 @@ export function MusicosPage() {
   const [telefone, setTelefone] = useState('')
   const [email, setEmail] = useState('')
   const [chavePix, setChavePix] = useState('')
-  const [cachePadrao, setCachePadrao] = useState(1000)
+  const [cachePadrao, setCachePadrao] = useState(0)
   const [observacoes, setObservacoes] = useState('')
+  const [criarAcesso, setCriarAcesso] = useState(true)
+  const [senhaAcesso, setSenhaAcesso] = useState('')
 
   const loadData = async () => {
     const list = await musicoService.listarTodos()
@@ -92,8 +94,10 @@ export function MusicosPage() {
     setTelefone('')
     setEmail('')
     setChavePix('')
-    setCachePadrao(cat === 'musico' ? 1000 : 350)
+    setCachePadrao(0)
     setObservacoes('')
+    setCriarAcesso(true)
+    setSenhaAcesso('')
     setIsModalOpen(true)
   }
 
@@ -106,8 +110,10 @@ export function MusicosPage() {
     setTelefone(m.telefone)
     setEmail(m.email || '')
     setChavePix(m.chavePix || '')
-    setCachePadrao(m.cachePadrao || (m.categoria === 'tecnico' ? 350 : 1000))
+    setCachePadrao(m.cachePadrao || 0)
     setObservacoes(m.observacoes || '')
+    setCriarAcesso(false)
+    setSenhaAcesso('')
     setIsModalOpen(true)
   }
 
@@ -116,6 +122,11 @@ export function MusicosPage() {
 
     if (!nome.trim() || !instrumentoPrincipal.trim()) {
       alert('Preencha o nome e a função/instrumento.')
+      return
+    }
+
+    if (!editingId && criarAcesso && senhaAcesso.trim().length < 4) {
+      alert('Para criar o acesso de login, digite uma senha simples com pelo menos 4 caracteres.')
       return
     }
 
@@ -137,16 +148,32 @@ export function MusicosPage() {
       setNotification('Dados atualizados com sucesso!')
     } else {
       await musicoService.criar(payload)
-      setNotification(
-        categoria === 'musico'
-          ? 'Novo músico adicionado à formação!'
-          : 'Novo profissional técnico adicionado à equipe!'
-      )
+
+      if (criarAcesso) {
+        const res = await addUser({
+          name: nome.trim(),
+          password: senhaAcesso.trim(),
+          role: categoria === 'tecnico' ? 'roadie' : 'musico',
+          phone: telefone.trim() || undefined,
+          instrument: instrumentoPrincipal.trim(),
+        })
+        if (res.success) {
+          setNotification(`Cadastrado! Acesso criado — Login: "${nome.trim()}" | Senha: "${senhaAcesso.trim()}"`)
+        } else {
+          setNotification(`Integrante salvo na equipe! (Aviso de acesso: ${res.error})`)
+        }
+      } else {
+        setNotification(
+          categoria === 'musico'
+            ? 'Novo músico adicionado à formação!'
+            : 'Novo profissional técnico adicionado à equipe!'
+        )
+      }
     }
 
     await loadData()
     setIsModalOpen(false)
-    setTimeout(() => setNotification(null), 3000)
+    setTimeout(() => setNotification(null), 5000)
   }
 
   const handleDelete = async (id: string, itemNome: string) => {
@@ -402,7 +429,7 @@ export function MusicosPage() {
       {/* Modal de Criação / Edição */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-slate-100">
+          <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl text-slate-100 max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setIsModalOpen(false)}
               className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800"
@@ -548,6 +575,32 @@ export function MusicosPage() {
                   className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:ring-2 focus:ring-[#0e6f5c] focus:outline-none"
                 />
               </div>
+
+              {!editingId && (
+                <div className="p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/30 space-y-3">
+                  <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-teal-300">
+                    <input
+                      type="checkbox"
+                      checked={criarAcesso}
+                      onChange={(e) => setCriarAcesso(e.target.checked)}
+                      className="rounded border-slate-700 bg-slate-900 text-[#0e6f5c] focus:ring-[#0e6f5c]"
+                    />
+                    <span>Criar acesso de login para ele visualizar o sistema</span>
+                  </label>
+
+                  {criarAcesso && (
+                    <Input
+                      label="Senha Simples de Acesso *"
+                      type="text"
+                      placeholder="Mínimo 4 caracteres (ex: banda123)"
+                      value={senhaAcesso}
+                      onChange={(e) => setSenhaAcesso(e.target.value)}
+                      helperText={`Ele fará login usando o nome "${nome.trim() || 'Nome do Profissional'}" e esta senha.`}
+                      required
+                    />
+                  )}
+                </div>
+              )}
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
                 <button
