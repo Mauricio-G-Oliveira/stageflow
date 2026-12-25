@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import {
   Calendar as CalendarIcon,
   Plus,
@@ -15,6 +15,7 @@ import {
   X,
   ExternalLink,
   Upload,
+  Pencil,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import type { Evento, NovoEventoPayload, TipoEvento, StatusEvento, MusicoEscalado } from '../../types/evento'
@@ -27,6 +28,7 @@ import { Input } from '../../components/Input/Input'
 
 export function AgendaPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
   const [eventos, setEventos] = useState<Evento[]>([])
@@ -90,6 +92,17 @@ export function AgendaPage() {
     const mus = await musicoService.listarTodos()
     setEventos(evts)
     setMusicos(mus)
+
+    const editId = (location.state as { editEventoId?: string } | null)?.editEventoId
+    if (editId) {
+      const target = evts.find((e) => e.id === editId)
+      if (target) {
+        setSelectedDate(target.data)
+        setCurrentMonth(new Date(target.data + 'T12:00:00'))
+        handleEditModal(target)
+        window.history.replaceState({}, document.title)
+      }
+    }
   }
 
   useEffect(() => {
@@ -736,6 +749,19 @@ export function AgendaPage() {
                       <FileText className="w-3 h-3" />
                       PDF do Show
                     </a>
+                  )}
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleEditModal(evt)
+                      }}
+                      className="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Editar
+                    </button>
                   )}
                 </div>
               </div>

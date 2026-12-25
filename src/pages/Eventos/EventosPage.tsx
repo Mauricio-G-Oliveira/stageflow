@@ -10,6 +10,7 @@ import {
   Plus,
   Trash2,
   TrendingUp,
+  Pencil,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import type { Evento } from '../../types/evento'
@@ -237,6 +238,15 @@ export function EventosPage() {
 
                       {isAdmin && (
                         <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate('/agenda', { state: { editEventoId: evt.id } })}
+                            leftIcon={<Pencil className="w-3.5 h-3.5" />}
+                            className="text-xs"
+                          >
+                            Editar
+                          </Button>
                           <Button
                             variant="primary"
                             size="sm"
