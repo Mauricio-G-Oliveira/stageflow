@@ -926,9 +926,9 @@ export function RepertorioPage() {
             </div>
           </div>
 
-          {/* Stage Content — Zero Scroll (tudo na mesma tela) */}
-          <div className="flex-1 overflow-hidden p-2.5 sm:p-3">
-            <div className={`h-full grid gap-3 ${stageSheet === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
+          {/* Stage Content — Compacto em colunas para caber na tela, sem nunca cortar músicas */}
+          <div className="flex-1 overflow-y-auto p-2 sm:p-3">
+            <div className={`grid gap-3 ${stageSheet === 'both' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'}`}>
               {(['1', '2'] as const)
                 .filter((sheet) => stageSheet === 'both' || stageSheet === sheet)
                 .map((sheet) => {
@@ -939,16 +939,16 @@ export function RepertorioPage() {
                       ? 'grid-cols-2 sm:grid-cols-3'
                       : blocks.length <= 6
                         ? 'grid-cols-2 sm:grid-cols-3'
-                        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+                        : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
                   const textSizeClass =
                     stageFontSize === 'sm'
-                      ? 'text-[11px] sm:text-xs leading-tight'
+                      ? 'text-[11px] leading-tight'
                       : stageFontSize === 'lg'
                         ? 'text-sm sm:text-base leading-snug'
-                        : 'text-xs sm:text-[13px] leading-tight'
+                        : 'text-xs leading-tight'
 
                   return (
-                    <div key={sheet} className="h-full flex flex-col overflow-hidden">
+                    <div key={sheet} className="flex flex-col">
                       {stageSheet === 'both' && (
                         <div
                           className={`text-[11px] font-extrabold uppercase tracking-widest border-b pb-1 mb-2 shrink-0 ${
@@ -958,20 +958,20 @@ export function RepertorioPage() {
                           Folha {sheet}
                         </div>
                       )}
-                      <div className={`grid ${gridCols} gap-2 auto-rows-min overflow-hidden`}>
+                      <div className={`grid ${gridCols} gap-1.5 items-start`}>
                         {blocks.map((blk, idx) => (
                           <div
                             key={idx}
-                            className="rounded-lg bg-slate-950 border border-slate-800/90 px-2.5 py-2 space-y-1"
+                            className="rounded-lg bg-slate-950 border border-slate-800/90 px-2 py-1.5 space-y-0.5"
                           >
                             <div
-                              className={`text-[11px] sm:text-xs font-extrabold uppercase tracking-wide border-l-3 pl-1.5 truncate ${
+                              className={`text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide border-l-3 pl-1.5 truncate ${
                                 isSheet1 ? 'text-teal-300 border-teal-400' : 'text-amber-300 border-amber-400'
                               }`}
                             >
                               {blk.title}
                             </div>
-                            <ul className="space-y-0.5 pl-1.5">
+                            <ul className="space-y-0 pl-1.5">
                               {blk.songs.map((song, sIdx) => (
                                 <li key={sIdx} className={`font-semibold text-white truncate ${textSizeClass}`}>
                                   {song.replace(/\(([^)]+)\)/g, ' · [$1]')}
