@@ -16,13 +16,17 @@ import {
   ExternalLink,
   Upload,
   Pencil,
+  Music2,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
 import type { Evento, NovoEventoPayload, TipoEvento, StatusEvento, MusicoEscalado } from '../../types/evento'
 import type { Musico } from '../../types/musico'
+import type { TipoRepertorio } from '../../types/repertorio'
 import { eventoService } from '../../services/eventoService'
 import { musicoService } from '../../services/musicoService'
 import { contratoService } from '../../services/contratoService'
+import { TIPO_REPERTORIO_LABEL } from '../../utils/repertorioAbcUtils'
+import { EventoRepertorioModal } from './EventoRepertorioModal'
 import { Button } from '../../components/Button/Button'
 import { Input } from '../../components/Input/Input'
 
@@ -38,12 +42,14 @@ export function AgendaPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingEvento, setEditingEvento] = useState<Evento | null>(null)
   const [viewingEvento, setViewingEvento] = useState<Evento | null>(null)
+  const [repertorioEventoId, setRepertorioEventoId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'geral' | 'horarios' | 'financeiro' | 'equipe'>('geral')
   const [notification, setNotification] = useState<string | null>(null)
 
   // Form State
   const [titulo, setTitulo] = useState('')
   const [tipoEvento, setTipoEvento] = useState<TipoEvento>('casamento')
+  const [tipoRepertorio, setTipoRepertorio] = useState<TipoRepertorio>('A')
   const [dataEvento, setDataEvento] = useState(selectedDate)
   const [status, setStatus] = useState<StatusEvento>('confirmado')
 
@@ -117,6 +123,7 @@ export function AgendaPage() {
     setEditingEvento(null)
     setTitulo('')
     setTipoEvento('casamento')
+    setTipoRepertorio('C')
     setDataEvento(dateStr || selectedDate)
     setStatus('confirmado')
     setHorarioMontagem('18:00')
@@ -163,6 +170,7 @@ export function AgendaPage() {
     setEditingEvento(evt)
     setTitulo(evt.titulo)
     setTipoEvento(evt.tipoEvento)
+    setTipoRepertorio(evt.tipoRepertorio || 'A')
     setDataEvento(evt.data)
     setStatus(evt.status)
     setHorarioMontagem(evt.horarioMontagem)
@@ -219,6 +227,7 @@ export function AgendaPage() {
     const payload: NovoEventoPayload = {
       titulo: titulo.trim(),
       tipoEvento,
+      tipoRepertorio,
       data: dataEvento,
       status,
       horarioMontagem,
@@ -750,6 +759,17 @@ export function AgendaPage() {
                       PDF do Show
                     </a>
                   )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setRepertorioEventoId(evt.id)
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0e6f5c]/20 border border-[#0e6f5c]/40 hover:bg-[#0e6f5c]/30 text-teal-300 text-[11px] font-semibold"
+                  >
+                    <Music2 className="w-3 h-3" />
+                    Repertório {evt.tipoRepertorio ? `(${evt.tipoRepertorio})` : 'do Show'}
+                  </button>
                   {isAdmin && (
                     <button
                       type="button"
@@ -903,7 +923,19 @@ export function AgendaPage() {
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <Button
+                variant="outline"
+                size="sm"
+                leftIcon={<Music2 className="w-3.5 h-3.5" />}
+                onClick={() => {
+                  const targetId = viewingEvento.id
+                  setViewingEvento(null)
+                  setRepertorioEventoId(targetId)
+                }}
+              >
+                Repertório do Show
+              </Button>
               {isAdmin && (
                 <>
                   <Button
@@ -1018,6 +1050,21 @@ export function AgendaPage() {
                         <option value="show_publico">Show Público / Festival</option>
                         <option value="bar_restaurante">Bar / Restaurante</option>
                         <option value="outro">Outro</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-200 mb-1.5">
+                        Tipo de Repertório
+                      </label>
+                      <select
+                        value={tipoRepertorio}
+                        onChange={(e) => setTipoRepertorio(e.target.value as TipoRepertorio)}
+                        className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white"
+                      >
+                        <option value="A">{TIPO_REPERTORIO_LABEL.A}</option>
+                        <option value="B">{TIPO_REPERTORIO_LABEL.B}</option>
+                        <option value="C">{TIPO_REPERTORIO_LABEL.C}</option>
                       </select>
                     </div>
 
@@ -1438,6 +1485,15 @@ export function AgendaPage() {
             </form>
           </div>
         </div>
+      )}
+      {/* MODAL: Repertório do Show (A/B/C + Blocos + PDF) */}
+      {repertorioEventoId && (
+        <EventoRepertorioModal
+          eventoId={repertorioEventoId}
+          isAdmin={isAdmin}
+          onClose={() => setRepertorioEventoId(null)}
+          onSaved={loadAll}
+        />
       )}
     </div>
   )

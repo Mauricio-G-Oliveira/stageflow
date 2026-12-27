@@ -16,14 +16,32 @@ import {
   Maximize2,
   Monitor,
   Pencil,
+  Save,
 } from 'lucide-react'
 import { useAuth } from '../../hooks/useAuth'
-import type { Musica, NovaMusicaPayload, DocumentoAnexo } from '../../types/repertorio'
+import type {
+  Musica,
+  NovaMusicaPayload,
+  DocumentoAnexo,
+  TipoRepertorio,
+  StatusMusica,
+  RepertorioModelo,
+  RepertorioBloco,
+  RepertorioItem,
+} from '../../types/repertorio'
 import {
   repertorioService,
   type RepertorioPdfGeral,
   type StageSetlistData,
 } from '../../services/repertorioService'
+import {
+  STATUS_MUSICA_LABEL,
+  TIPO_REPERTORIO_LABEL,
+  filtrarBiblioteca,
+  formatSegundosToMMSS,
+  parseDuracaoToSegundos,
+} from '../../utils/repertorioAbcUtils'
+import { SetlistEditor } from '../../components/Repertorio/SetlistEditor'
 import { parseDocxToText } from '../../utils/documentParser'
 import { VisualizadorDocumento } from './VisualizadorDocumento'
 import { Button } from '../../components/Button/Button'
@@ -32,6 +50,7 @@ import { Input } from '../../components/Input/Input'
 export function RepertorioPage() {
   const { user } = useAuth()
   const isAdmin = user?.role === 'admin'
+  const [activeLayer, setActiveLayer] = useState<'BIBLIOTECA' | TipoRepertorio>('BIBLIOTECA')
   const [musicas, setMusicas] = useState<Musica[]>([])
   const [generalPdf, setGeneralPdf] = useState<RepertorioPdfGeral | null>(null)
   const [stageSetlist, setStageSetlist] = useState<StageSetlistData>({ folha1: '', folha2: '' })
@@ -42,14 +61,23 @@ export function RepertorioPage() {
   const [folha1Draft, setFolha1Draft] = useState('')
   const [folha2Draft, setFolha2Draft] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
-  const [selectedGenero, setSelectedGenero] = useState<string>('todos')
+  const [filterTipo, setFilterTipo] = useState<'TODOS' | TipoRepertorio | 'SEM_ETIQUETA'>('TODOS')
+  const [filterStatus, setFilterStatus] = useState<'TODOS' | StatusMusica>('TODOS')
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [editingMusicaId, setEditingMusicaId] = useState<string | null>(null)
   const [notification, setNotification] = useState<string | null>(null)
+
+  // Modelo A / B / C State
+  const [modeloAtual, setModeloAtual] = useState<RepertorioModelo | null>(null)
+  const [modeloBlocos, setModeloBlocos] = useState<RepertorioBloco[]>([])
+  const [modeloItens, setModeloItens] = useState<RepertorioItem[]>([])
+  const [loadingModelo, setLoadingModelo] = useState(false)
+  const [savingModelo, setSavingModelo] = useState(false)
 
   // Document Viewer State
   const [viewingDoc, setViewingDoc] = useState<{
     titulo: string
-    artista?: string
+    artista: string
     tipo: 'pdf' | 'docx' | 'txt'
     pdfUrl?: string
     textoConteudo?: string
@@ -62,8 +90,10 @@ export function RepertorioPage() {
   const [titulo, setTitulo] = useState('')
   const [artista, setArtista] = useState('')
   const [tom, setTom] = useState('C')
-  const [genero, setGenero] = useState('Pop Rock')
-  const [duracao, setDuracao] = useState('')
+  const [genero, setGenero] = useState('')
+  const [duracao, setDuracao] = useState('03:30')
+  const [tiposForm, setTiposForm] = useState<TipoRepertorio[]>(['A'])
+  const [statusPreparo, setStatusPreparo] = useState<StatusMusica>('PRONTA')
   const [linkCifra, setLinkCifra] = useState('')
   const [linkYoutube, setLinkYoutube] = useState('')
   const [observacoes, setObservacoes] = useState('')
@@ -221,6 +251,77 @@ export function RepertorioPage() {
     })
   }
 
+  const loadModelo = async (tipo: TipoRepertorio) => {
+    setLoadingModelo(true)
+    try {
+      const mod = await repertorioService.obterModelo(tipo)
+      setModeloAtual(mod)
+      setModeloBlocos(mod.blocos.length > 0 ? mod.blocos : [{ id: `blk-${Date.now()}`, nome: 'Bloco 1', ordem: 0 }])
+      setModeloItens(mod.itens)
+    } finally {
+      setLoadingModelo(false)
+    }
+  }
+
+  useEffect(() => {
+    if (activeLayer !== 'BIBLIOTECA') {
+      loadModelo(activeLayer)
+    }
+  }, [activeLayer])
+
+  const handleSaveModelo = async () => {
+    if (activeLayer === 'BIBLIOTECA') return
+    setSavingModelo(true)
+    try {
+      const saved = await repertorioService.salvarModelo(activeLayer, modeloBlocos, modeloItens)
+      setModeloAtual(saved)
+      setModeloBlocos(saved.blocos)
+      setModeloItens(saved.itens)
+      setNotification(`${TIPO_REPERTORIO_LABEL[activeLayer]} salvo!`)
+      setTimeout(() => setNotification(null), 3000)
+    } finally {
+      setSavingModelo(false)
+    }
+  }
+
+  const handleOpenNewModal = () => {
+    setEditingMusicaId(null)
+    setTitulo('')
+    setArtista('')
+    setTom('C')
+    setGenero('')
+    setDuracao('03:30')
+    setTiposForm(['A'])
+    setStatusPreparo('PRONTA')
+    setLinkCifra('')
+    setLinkYoutube('')
+    setObservacoes('')
+    setDocumentoAnexo(null)
+    setIsModalOpen(true)
+  }
+
+  const handleEditMusica = (m: Musica) => {
+    setEditingMusicaId(m.id)
+    setTitulo(m.titulo)
+    setArtista(m.artista)
+    setTom(m.tom || 'C')
+    setGenero(m.genero || '')
+    setDuracao(m.duracao || formatSegundosToMMSS(m.duracaoSegundos))
+    setTiposForm(m.tipos || [])
+    setStatusPreparo(m.statusPreparo || 'PRONTA')
+    setLinkCifra(m.linkCifra || '')
+    setLinkYoutube(m.linkYoutube || '')
+    setObservacoes(m.observacoes || '')
+    setDocumentoAnexo(m.documento || null)
+    setIsModalOpen(true)
+  }
+
+  const handleToggleTipoForm = (tipo: TipoRepertorio) => {
+    setTiposForm((prev) =>
+      prev.includes(tipo) ? prev.filter((t) => t !== tipo) : [...prev, tipo]
+    )
+  }
+
   const handleSave = async (e: FormEvent) => {
     e.preventDefault()
 
@@ -229,12 +330,16 @@ export function RepertorioPage() {
       return
     }
 
+    const seg = parseDuracaoToSegundos(duracao)
     const payload: NovaMusicaPayload = {
       titulo: titulo.trim(),
       artista: artista.trim(),
       tom: tom.trim(),
       genero: genero.trim(),
-      duracao: duracao.trim() || undefined,
+      duracao: duracao.trim() || formatSegundosToMMSS(seg),
+      duracaoSegundos: seg,
+      tipos: tiposForm,
+      statusPreparo,
       linkCifra: linkCifra.trim() || undefined,
       linkYoutube: linkYoutube.trim() || undefined,
       observacoes: observacoes.trim() || undefined,
@@ -242,28 +347,37 @@ export function RepertorioPage() {
       ativa: true,
     }
 
-    await repertorioService.criar(payload)
+    if (editingMusicaId) {
+      await repertorioService.atualizar(editingMusicaId, payload)
+      setNotification(`Música "${titulo}" atualizada!`)
+    } else {
+      await repertorioService.criar(payload)
+      setNotification(`Música "${titulo}" adicionada à biblioteca!`)
+    }
     await loadData()
+    if (activeLayer !== 'BIBLIOTECA') {
+      await loadModelo(activeLayer)
+    }
     setIsModalOpen(false)
-    setNotification(`Música "${titulo}" adicionada ao repertório!`)
     setTimeout(() => setNotification(null), 3000)
-
-    // Reset form
-    setTitulo('')
-    setArtista('')
-    setTom('C')
-    setGenero('Pop Rock')
-    setDuracao('')
-    setLinkCifra('')
-    setLinkYoutube('')
-    setObservacoes('')
-    setDocumentoAnexo(null)
   }
 
   const handleDelete = async (id: string, tit: string) => {
-    if (window.confirm(`Excluir "${tit}" do repertório?`)) {
+    const uso = await repertorioService.verificarUso(id)
+    const emUso = uso.modelos.length > 0 || uso.eventos.length > 0
+    const msg = emUso
+      ? `Atenção: "${tit}" está sendo usada em:\n` +
+        (uso.modelos.length ? `• Modelos: ${uso.modelos.join(', ')}\n` : '') +
+        (uso.eventos.length ? `• Eventos: ${uso.eventos.join(', ')}\n` : '') +
+        `\nAo excluir, ela também será removida dessas listas. Confirmar exclusão?`
+      : `Excluir "${tit}" da biblioteca?`
+
+    if (window.confirm(msg)) {
       await repertorioService.excluir(id)
       await loadData()
+      if (activeLayer !== 'BIBLIOTECA') {
+        await loadModelo(activeLayer)
+      }
       setNotification(`Música "${tit}" removida.`)
       setTimeout(() => setNotification(null), 3000)
     }
@@ -279,27 +393,24 @@ export function RepertorioPage() {
         textoConteudo: musica.documento.conteudoTexto,
       })
     } else {
-      // Se não tiver anexo salvo mas tem link de cifra, abre o leitor com template
       setViewingDoc({
         titulo: musica.titulo,
         artista: musica.artista,
         tipo: 'txt',
-        textoConteudo: `[${musica.titulo} - ${musica.artista}]\nTom Original: ${musica.tom}\nGênero: ${musica.genero}\n\nObservações Técnicas:\n${musica.observacoes || 'Sem observações.'}\n\n(Dica: você pode anexar um arquivo PDF ou Word nesta música clicando em Editar)`,
+        textoConteudo: `[${musica.titulo} - ${musica.artista}]\nTom Original: ${musica.tom}\nDuração: ${musica.duracao || formatSegundosToMMSS(musica.duracaoSegundos)}\n\nObservações Técnicas:\n${musica.observacoes || 'Sem observações.'}`,
       })
     }
   }
 
-  const generosDisponiveis = Array.from(new Set(musicas.map((m) => m.genero)))
+  const countA = musicas.filter((m) => (m.tipos || []).includes('A')).length
+  const countB = musicas.filter((m) => (m.tipos || []).includes('B')).length
+  const countC = musicas.filter((m) => (m.tipos || []).includes('C')).length
+  const countSemEtiqueta = musicas.filter((m) => !m.tipos || m.tipos.length === 0).length
 
-  const filteredMusicas = musicas.filter((m) => {
-    const matchesSearch =
-      m.titulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.artista.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.tom.toLowerCase().includes(searchTerm.toLowerCase())
-
-    const matchesGenero = selectedGenero === 'todos' || m.genero === selectedGenero
-
-    return matchesSearch && matchesGenero
+  const filteredMusicas = filtrarBiblioteca(musicas, {
+    busca: searchTerm,
+    tipo: filterTipo,
+    status: filterStatus,
   })
 
   return (
@@ -335,7 +446,7 @@ export function RepertorioPage() {
           </Button>
 
           {isAdmin && (
-            <Button variant="primary" onClick={() => setIsModalOpen(true)} leftIcon={<Plus className="w-4 h-4" />}>
+            <Button variant="primary" onClick={handleOpenNewModal} leftIcon={<Plus className="w-4 h-4" />}>
               Nova Música
             </Button>
           )}
@@ -490,162 +601,291 @@ export function RepertorioPage() {
         </div>
       )}
 
-      {/* Search and Filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
-          <Input
-            placeholder="Buscar por música, artista ou tom (ex: C, D, Em)..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            leftIcon={<Search className="w-4 h-4" />}
-          />
-        </div>
-        <div className="flex gap-2 flex-wrap">
+      {/* Abas das Camadas: Biblioteca Geral + Modelos A, B e C */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+        {[
+          { id: 'BIBLIOTECA' as const, label: `Biblioteca Geral (${musicas.length})` },
+          { id: 'A' as const, label: 'Modelo A • Pubs Rock' },
+          { id: 'B' as const, label: 'Modelo B • Anos 80' },
+          { id: 'C' as const, label: 'Modelo C • Casamentos' },
+        ].map((tab) => (
           <button
-            onClick={() => setSelectedGenero('todos')}
-            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-              selectedGenero === 'todos'
-                ? 'bg-slate-800 text-white border border-slate-700'
-                : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveLayer(tab.id)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeLayer === tab.id
+                ? 'bg-[#0e6f5c] text-white shadow-md'
+                : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
             }`}
           >
-            Todos ({musicas.length})
+            {tab.label}
           </button>
-          {generosDisponiveis.map((gen) => (
-            <button
-              key={gen}
-              onClick={() => setSelectedGenero(gen)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                selectedGenero === gen
-                  ? 'bg-slate-800 text-white border border-slate-700'
-                  : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
-              }`}
-            >
-              {gen}
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
 
-      {/* Song Table */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm text-slate-300">
-            <thead className="bg-slate-950/60 text-xs font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
-              <tr>
-                <th className="px-6 py-4">Música / Artista</th>
-                <th className="px-6 py-4 text-center">Tom</th>
-                <th className="px-6 py-4">Gênero / Estilo</th>
-                <th className="px-6 py-4">Duração</th>
-                <th className="px-6 py-4">Partitura / Cifra</th>
-                <th className="px-6 py-4 text-right">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {filteredMusicas.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-slate-500 text-xs">
-                    Nenhuma música cadastrada ou encontrada com esses filtros.
-                  </td>
-                </tr>
-              ) : (
-                filteredMusicas.map((song) => (
-                  <tr key={song.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
-                          <FileMusic className="w-4 h-4" />
-                        </div>
-                        <div>
-                          <strong className="text-white block font-medium">{song.titulo}</strong>
-                          <span className="text-xs text-slate-400">{song.artista}</span>
-                        </div>
-                      </div>
-                    </td>
+      {activeLayer === 'BIBLIOTECA' ? (
+        <>
+          {/* Contadores clicáveis por tipo */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { id: 'TODOS' as const, label: 'Total na Biblioteca', count: musicas.length, accent: 'text-white' },
+              { id: 'A' as const, label: 'Tipo A (Pubs Rock)', count: countA, accent: 'text-teal-300' },
+              { id: 'B' as const, label: 'Tipo B (Anos 80)', count: countB, accent: 'text-amber-300' },
+              { id: 'C' as const, label: 'Tipo C (Casamentos)', count: countC, accent: 'text-indigo-300' },
+              { id: 'SEM_ETIQUETA' as const, label: 'Sem Etiqueta', count: countSemEtiqueta, accent: 'text-slate-400' },
+            ].map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => setFilterTipo(card.id)}
+                className={`p-3 rounded-xl border text-left transition-all ${
+                  filterTipo === card.id
+                    ? 'bg-teal-500/10 border-teal-500/50'
+                    : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
+                }`}
+              >
+                <span className="text-[11px] text-slate-400 block">{card.label}</span>
+                <strong className={`text-xl font-extrabold ${card.accent}`}>{card.count}</strong>
+              </button>
+            ))}
+          </div>
 
-                    <td className="px-6 py-4 text-center">
-                      <span className="inline-block px-2.5 py-1 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-mono font-bold text-xs">
-                        {song.tom}
-                      </span>
-                    </td>
+          {/* Search and Status Filters */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1">
+              <Input
+                placeholder="Buscar por nome da música ou artista..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                leftIcon={<Search className="w-4 h-4" />}
+              />
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {(['TODOS', 'PRONTA', 'ENSAIANDO', 'SUGESTAO'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setFilterStatus(st)}
+                  className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    filterStatus === st
+                      ? 'bg-slate-800 text-white border border-slate-700'
+                      : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
+                  }`}
+                >
+                  {st === 'TODOS' ? 'Todos Status' : STATUS_MUSICA_LABEL[st]}
+                </button>
+              ))}
+            </div>
+          </div>
 
-                    <td className="px-6 py-4 text-xs text-slate-300">
-                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-400">
-                        {song.genero}
-                      </span>
-                    </td>
-
-                    <td className="px-6 py-4 text-xs text-slate-400 font-mono">
-                      {song.duracao || '—'}
-                    </td>
-
-                    <td className="px-6 py-4">
-                      <button
-                        onClick={() => handleOpenSongDoc(song)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
-                          song.documento
-                            ? 'bg-teal-500/10 border-teal-500/30 text-teal-300 hover:bg-teal-500/20'
-                            : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {song.documento ? (
-                          <>
-                            <FileCheck className="w-3.5 h-3.5 text-teal-400" />
-                            <span>{song.documento.tipo.toUpperCase()} Anexo</span>
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Ver Modo Palco</span>
-                          </>
-                        )}
-                      </button>
-                    </td>
-
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {song.linkYoutube && (
-                          <a
-                            href={song.linkYoutube}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded"
-                            title="Abrir no YouTube"
-                          >
-                            <Play className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                        {song.linkCifra && (
-                          <a
-                            href={song.linkCifra}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 text-teal-400 hover:text-teal-300 hover:bg-teal-500/10 rounded"
-                            title="Abrir Link Externo CifraClub"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        )}
-                        {isAdmin && (
-                          <button
-                            onClick={() => handleDelete(song.id, song.titulo)}
-                            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded"
-                            title="Excluir"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
+          {/* Song Table */}
+          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="bg-slate-950/60 text-xs font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                  <tr>
+                    <th className="px-5 py-4">Música / Artista</th>
+                    <th className="px-4 py-4 text-center">Tom</th>
+                    <th className="px-4 py-4">Etiquetas</th>
+                    <th className="px-4 py-4">Status</th>
+                    <th className="px-4 py-4">Duração</th>
+                    <th className="px-4 py-4">Partitura / Cifra</th>
+                    <th className="px-5 py-4 text-right">Ações</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {filteredMusicas.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-6 py-12 text-center text-slate-500 text-xs">
+                        Nenhuma música cadastrada ou encontrada com esses filtros.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredMusicas.map((song) => (
+                      <tr key={song.id} className="hover:bg-slate-800/40 transition-colors">
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-lg bg-teal-500/10 text-teal-400 flex items-center justify-center shrink-0">
+                              <FileMusic className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <strong className="text-white block font-medium">{song.titulo}</strong>
+                              <span className="text-xs text-slate-400">{song.artista}</span>
+                            </div>
+                          </div>
+                        </td>
 
-      {/* Modal Nova Música com Anexo PDF/Word e YouTube */}
+                        <td className="px-4 py-4 text-center">
+                          <span className="inline-block px-2.5 py-1 rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-mono font-bold text-xs">
+                            {song.tom || '-'}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className="flex flex-wrap gap-1">
+                            {(song.tipos || []).length === 0 ? (
+                              <span className="text-[11px] text-slate-500">Sem etiqueta</span>
+                            ) : (
+                              song.tipos.map((t) => (
+                                <span
+                                  key={t}
+                                  className={`px-2 py-0.5 rounded text-[11px] font-bold border ${
+                                    t === 'A'
+                                      ? 'bg-teal-500/15 text-teal-300 border-teal-500/30'
+                                      : t === 'B'
+                                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                        : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+                                  }`}
+                                >
+                                  {t}
+                                </span>
+                              ))
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-4 text-xs">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                              song.statusPreparo === 'PRONTA'
+                                ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                                : song.statusPreparo === 'ENSAIANDO'
+                                  ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                                  : 'bg-slate-800 text-slate-300 border-slate-700'
+                            }`}
+                          >
+                            {STATUS_MUSICA_LABEL[song.statusPreparo || 'PRONTA']}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-4 text-xs text-slate-400 font-mono">
+                          {song.duracao || formatSegundosToMMSS(song.duracaoSegundos)}
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <button
+                            onClick={() => handleOpenSongDoc(song)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                              song.documento
+                                ? 'bg-teal-500/10 border-teal-500/30 text-teal-300 hover:bg-teal-500/20'
+                                : 'bg-slate-800/60 border-slate-700 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            {song.documento ? (
+                              <>
+                                <FileCheck className="w-3.5 h-3.5 text-teal-400" />
+                                <span>{song.documento.tipo.toUpperCase()} Anexo</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>Ver Notas</span>
+                              </>
+                            )}
+                          </button>
+                        </td>
+
+                        <td className="px-5 py-4 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {song.linkYoutube && (
+                              <a
+                                href={song.linkYoutube}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1.5 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded"
+                                title="Abrir no YouTube"
+                              >
+                                <Play className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                            {song.linkCifra && (
+                              <a
+                                href={song.linkCifra}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-1.5 text-teal-400 hover:text-teal-300 hover:bg-teal-500/10 rounded"
+                                title="Abrir Cifra Externa"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                              </a>
+                            )}
+                            {isAdmin && (
+                              <>
+                                <button
+                                  onClick={() => handleEditMusica(song)}
+                                  className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded"
+                                  title="Editar música"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => handleDelete(song.id, song.titulo)}
+                                  className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded"
+                                  title="Excluir"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      ) : (
+        /* Camada 2: Repertório-Modelo A, B ou C */
+        <div className="space-y-4">
+          <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                {modeloAtual?.nome || TIPO_REPERTORIO_LABEL[activeLayer]}
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                {isAdmin
+                  ? 'Monte blocos, arraste ou use as setas para ordenar, marque reservas/bis e salve o modelo.'
+                  : 'Modo leitura: visualize a ordem do show e clique no botão YouTube de qualquer música para estudar.'}
+              </p>
+            </div>
+            {isAdmin && (
+              <Button
+                variant="primary"
+                size="sm"
+                isLoading={savingModelo}
+                leftIcon={<Save className="w-3.5 h-3.5" />}
+                onClick={handleSaveModelo}
+              >
+                Salvar Modelo {activeLayer}
+              </Button>
+            )}
+          </div>
+
+          {loadingModelo ? (
+            <div className="p-12 text-center text-sm text-slate-400 bg-slate-900/60 rounded-2xl border border-slate-800">
+              Carregando modelo...
+            </div>
+          ) : (
+            <SetlistEditor
+              blocos={modeloBlocos}
+              itens={modeloItens}
+              biblioteca={musicas}
+              tipoPreferencial={activeLayer}
+              isAdmin={isAdmin}
+              onChange={(nextBlocos, nextItens) => {
+                setModeloBlocos(nextBlocos)
+                setModeloItens(nextItens)
+              }}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Modal Nova / Editar Música */}
       {isModalOpen && isAdmin && (
         <div
           onClick={(e) => {
@@ -657,7 +897,7 @@ export function RepertorioPage() {
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <Music2 className="w-4 h-4 text-teal-400" />
-                Adicionar Música ao Repertório
+                {editingMusicaId ? 'Editar Música da Biblioteca' : 'Adicionar Música à Biblioteca'}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white">
                 <X className="w-4 h-4" />
@@ -666,7 +906,7 @@ export function RepertorioPage() {
 
             <form onSubmit={handleSave} className="space-y-3 text-xs">
               <Input
-                label="Título da Música *"
+                label="Nome da Música *"
                 placeholder="Ex: Tempo Perdido"
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
@@ -674,7 +914,7 @@ export function RepertorioPage() {
               />
 
               <Input
-                label="Artista / Banda Original *"
+                label="Artista Original *"
                 placeholder="Ex: Legião Urbana"
                 value={artista}
                 onChange={(e) => setArtista(e.target.value)}
@@ -683,30 +923,75 @@ export function RepertorioPage() {
 
               <div className="grid grid-cols-3 gap-2">
                 <Input
-                  label="Tom *"
+                  label="Tom da Banda *"
                   placeholder="Ex: C, Em, F#m"
                   value={tom}
                   onChange={(e) => setTom(e.target.value)}
                   required
                 />
                 <Input
-                  label="Gênero"
-                  placeholder="Ex: Pop Rock"
-                  value={genero}
-                  onChange={(e) => setGenero(e.target.value)}
-                />
-                <Input
-                  label="Duração"
-                  placeholder="Ex: 4:15"
+                  label="Duração (mm:ss)"
+                  placeholder="Ex: 04:15"
                   value={duracao}
                   onChange={(e) => setDuracao(e.target.value)}
                 />
+                <div>
+                  <label className="block text-xs font-semibold text-slate-200 mb-1.5">Status</label>
+                  <select
+                    value={statusPreparo}
+                    onChange={(e) => setStatusPreparo(e.target.value as StatusMusica)}
+                    className="w-full rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white"
+                  >
+                    <option value="PRONTA">Pronta</option>
+                    <option value="ENSAIANDO">Ensaiando</option>
+                    <option value="SUGESTAO">Sugestão</option>
+                  </select>
+                </div>
               </div>
 
-              {/* Upload de PDF ou Word (.docx) */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-200 mb-1.5">
+                  Etiquetas de Tipo (pode marcar mais de uma)
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['A', 'B', 'C'] as const).map((t) => {
+                    const active = tiposForm.includes(t)
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => handleToggleTipoForm(t)}
+                        className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold transition-all ${
+                          active
+                            ? 'bg-[#0e6f5c]/25 border-[#0e6f5c] text-teal-200'
+                            : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {t === 'A' ? 'A • Pubs Rock' : t === 'B' ? 'B • Anos 80' : 'C • Casamentos'}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <Input
+                label="Link do YouTube (Referência para estudo)"
+                placeholder="https://www.youtube.com/watch?v=..."
+                value={linkYoutube}
+                onChange={(e) => setLinkYoutube(e.target.value)}
+              />
+
+              <Input
+                label="Observações (opcional)"
+                placeholder="Ex: Solo estendido no final, entrada após bateria"
+                value={observacoes}
+                onChange={(e) => setObservacoes(e.target.value)}
+              />
+
+              {/* Upload opcional de PDF ou Word (.docx) */}
               <div>
                 <label className="block text-xs font-semibold text-slate-200 mb-1">
-                  Importar Arquivo de Partitura / Cifra (PDF ou Word)
+                  Anexo Opcional (PDF / Word / TXT)
                 </label>
                 <div className="border border-dashed border-slate-700 rounded-xl p-3 bg-slate-950/60 hover:border-teal-500/50 transition-colors flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 truncate">
@@ -717,12 +1002,8 @@ export function RepertorioPage() {
                       <p className="text-xs text-white truncate font-medium">
                         {documentoAnexo ? documentoAnexo.nome : 'Selecione um arquivo .pdf ou .docx'}
                       </p>
-                      <span className="text-[10px] text-slate-400">
-                        {documentoAnexo ? `Tipo: ${documentoAnexo.tipo.toUpperCase()}` : 'Aparece direto no leitor de palco'}
-                      </span>
                     </div>
                   </div>
-
                   <label className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold cursor-pointer shrink-0 transition-colors">
                     <span>{documentoAnexo ? 'Alterar' : 'Procurar'}</span>
                     <input
@@ -735,33 +1016,12 @@ export function RepertorioPage() {
                 </div>
               </div>
 
-              <Input
-                label="Link do YouTube (Playlist Interna)"
-                placeholder="https://www.youtube.com/watch?v=..."
-                value={linkYoutube}
-                onChange={(e) => setLinkYoutube(e.target.value)}
-              />
-
-              <Input
-                label="Link da Cifra / Partitura Online"
-                placeholder="https://www.cifraclub.com.br/..."
-                value={linkCifra}
-                onChange={(e) => setLinkCifra(e.target.value)}
-              />
-
-              <Input
-                label="Observações / Arranjo"
-                placeholder="Ex: Solo estendido no final, entrada após bateria"
-                value={observacoes}
-                onChange={(e) => setObservacoes(e.target.value)}
-              />
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+              <div className="sticky bottom-0 bg-slate-900 flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
                 <Button variant="outline" size="sm" type="button" onClick={() => setIsModalOpen(false)}>
                   Cancelar
                 </Button>
                 <Button variant="primary" size="sm" type="submit">
-                  Salvar Música
+                  {editingMusicaId ? 'Salvar Alterações' : 'Salvar Música'}
                 </Button>
               </div>
             </form>

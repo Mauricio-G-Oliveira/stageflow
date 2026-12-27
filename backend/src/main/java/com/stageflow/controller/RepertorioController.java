@@ -1,6 +1,7 @@
 package com.stageflow.controller;
 
 import com.stageflow.domain.entity.Musica;
+import com.stageflow.service.RepertorioAbcService;
 import com.stageflow.service.RepertorioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,9 +15,16 @@ import java.util.List;
 public class RepertorioController {
 
     private final RepertorioService repertorioService;
+    private final RepertorioAbcService repertorioAbcService;
 
-    public RepertorioController(RepertorioService repertorioService) {
+    public RepertorioController(RepertorioService repertorioService, RepertorioAbcService repertorioAbcService) {
         this.repertorioService = repertorioService;
+        this.repertorioAbcService = repertorioAbcService;
+    }
+
+    @GetMapping("/{id}/uso")
+    public ResponseEntity<RepertorioAbcService.UsoMusicaResponse> verificarUso(@PathVariable String id) {
+        return ResponseEntity.ok(repertorioAbcService.verificarUsoMusica(id));
     }
 
     @GetMapping

@@ -26,6 +26,16 @@ public class Musica {
 
     private String genero;
     private String duracao;
+
+    @Column(name = "duracao_segundos", nullable = false)
+    private Integer duracaoSegundos;
+
+    @Column(length = 30)
+    private String tipos;
+
+    @Column(name = "status_preparo", nullable = false, length = 30)
+    private String statusPreparo;
+
     private String linkCifra;
     private String linkAudio;
     private String linkYoutube;
@@ -57,6 +67,9 @@ public class Musica {
         this.createdAt = LocalDateTime.now();
         if (this.ativa == null) this.ativa = true;
         if (this.tenantId == null) this.tenantId = "tenant-default";
+        if (this.duracaoSegundos == null) this.duracaoSegundos = 0;
+        if (this.tipos == null) this.tipos = "";
+        if (this.statusPreparo == null || this.statusPreparo.isBlank()) this.statusPreparo = "PRONTA";
     }
 
     public String getId() { return id; }
@@ -76,6 +89,15 @@ public class Musica {
 
     public String getDuracao() { return duracao; }
     public void setDuracao(String duracao) { this.duracao = duracao; }
+
+    public Integer getDuracaoSegundos() { return duracaoSegundos; }
+    public void setDuracaoSegundos(Integer duracaoSegundos) { this.duracaoSegundos = duracaoSegundos; }
+
+    public String getTipos() { return tipos; }
+    public void setTipos(String tipos) { this.tipos = tipos; }
+
+    public String getStatusPreparo() { return statusPreparo; }
+    public void setStatusPreparo(String statusPreparo) { this.statusPreparo = statusPreparo; }
 
     public String getLinkCifra() { return linkCifra; }
     public void setLinkCifra(String linkCifra) { this.linkCifra = linkCifra; }

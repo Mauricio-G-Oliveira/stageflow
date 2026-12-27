@@ -40,6 +40,13 @@ public class RepertorioService {
         existente.setTom(atualizacao.getTom());
         existente.setGenero(atualizacao.getGenero());
         existente.setDuracao(atualizacao.getDuracao());
+        existente.setDuracaoSegundos(atualizacao.getDuracaoSegundos() != null ? atualizacao.getDuracaoSegundos() : 0);
+        existente.setTipos(atualizacao.getTipos() != null ? atualizacao.getTipos() : "");
+        existente.setStatusPreparo(
+                atualizacao.getStatusPreparo() != null && !atualizacao.getStatusPreparo().isBlank()
+                        ? atualizacao.getStatusPreparo()
+                        : "PRONTA"
+        );
         existente.setLinkCifra(atualizacao.getLinkCifra());
         existente.setLinkAudio(atualizacao.getLinkAudio());
         existente.setLinkYoutube(atualizacao.getLinkYoutube());

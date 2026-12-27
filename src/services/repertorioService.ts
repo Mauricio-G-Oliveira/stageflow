@@ -1,4 +1,15 @@
-import type { Musica, NovaMusicaPayload } from '../types/repertorio'
+import type {
+  EventoRepertorio,
+  Musica,
+  NovaMusicaPayload,
+  RepertorioBloco,
+  RepertorioItem,
+  RepertorioModelo,
+  StatusMusica,
+  TipoRepertorio,
+  UsoMusica,
+} from '../types/repertorio'
+import { formatSegundosToMMSS, parseDuracaoToSegundos } from '../utils/repertorioAbcUtils'
 import { apiRequest } from './apiClient'
 
 const STORAGE_KEY = 'stageflow_repertorio_v3'
@@ -27,6 +38,9 @@ interface BackendMusica {
   tom?: string
   genero?: string
   duracao?: string
+  duracaoSegundos?: number
+  tipos?: string
+  statusPreparo?: string
   linkCifra?: string
   linkAudio?: string
   linkYoutube?: string
@@ -39,14 +53,30 @@ interface BackendMusica {
   createdAt?: string
 }
 
+function parseTipos(raw?: string): TipoRepertorio[] {
+  if (!raw) return []
+  return raw
+    .split(',')
+    .map((s) => s.trim().toUpperCase())
+    .filter((s): s is TipoRepertorio => s === 'A' || s === 'B' || s === 'C')
+}
+
 function fromBackend(b: BackendMusica): Musica {
+  const seg = b.duracaoSegundos ?? parseDuracaoToSegundos(b.duracao)
+  const statusRaw = (b.statusPreparo || 'PRONTA').toUpperCase()
+  const statusPreparo: StatusMusica =
+    statusRaw === 'ENSAIANDO' || statusRaw === 'SUGESTAO' ? statusRaw : 'PRONTA'
+
   return {
     id: b.id,
     titulo: b.titulo,
     artista: b.artista,
     tom: b.tom || '',
     genero: b.genero || '',
-    duracao: b.duracao || undefined,
+    duracao: b.duracao || (seg > 0 ? formatSegundosToMMSS(seg) : ''),
+    duracaoSegundos: seg,
+    tipos: parseTipos(b.tipos),
+    statusPreparo,
     linkCifra: b.linkCifra || undefined,
     linkAudio: b.linkAudio || undefined,
     linkYoutube: b.linkYoutube || undefined,
@@ -66,12 +96,16 @@ function fromBackend(b: BackendMusica): Musica {
 }
 
 function toBackend(p: Partial<NovaMusicaPayload>) {
+  const seg = p.duracaoSegundos ?? parseDuracaoToSegundos(p.duracao)
   return {
     titulo: p.titulo,
     artista: p.artista || '',
     tom: p.tom || '',
     genero: p.genero || '',
-    duracao: p.duracao || null,
+    duracao: p.duracao || (seg > 0 ? formatSegundosToMMSS(seg) : null),
+    duracaoSegundos: seg,
+    tipos: (p.tipos || []).join(','),
+    statusPreparo: p.statusPreparo || 'PRONTA',
     linkCifra: p.linkCifra || null,
     linkAudio: p.linkAudio || null,
     linkYoutube: p.linkYoutube || null,
@@ -260,6 +294,117 @@ class RepertorioService {
     const list = this.getStorage()
     this.setStorage(list.filter((m) => m.id !== id))
     return true
+  }
+
+  async verificarUso(id: string): Promise<UsoMusica> {
+    try {
+      return await apiRequest<UsoMusica>(`/repertorio/${id}/uso`)
+    } catch {
+      return { modelos: [], eventos: [] }
+    }
+  }
+
+  async obterModelo(tipo: TipoRepertorio): Promise<RepertorioModelo> {
+    const res = await apiRequest<RepertorioModelo & { itens: Array<RepertorioItem & { tipos?: string | TipoRepertorio[] }> }>(
+      `/repertorios-modelo/${tipo}`
+    )
+    return {
+      ...res,
+      itens: (res.itens || []).map((it) => ({
+        ...it,
+        tipos: Array.isArray(it.tipos) ? it.tipos : parseTipos(it.tipos),
+      })),
+    }
+  }
+
+  async salvarModelo(
+    tipo: TipoRepertorio,
+    blocos: RepertorioBloco[],
+    itens: RepertorioItem[]
+  ): Promise<RepertorioModelo> {
+    const res = await apiRequest<RepertorioModelo & { itens: Array<RepertorioItem & { tipos?: string | TipoRepertorio[] }> }>(
+      `/repertorios-modelo/${tipo}`,
+      {
+        method: 'PUT',
+        data: {
+          tipoRepertorio: tipo,
+          blocos: blocos.map((b, idx) => ({ tempId: b.id, nome: b.nome, ordem: idx })),
+          itens: itens.map((it, idx) => ({
+            blocoRef: it.blocoId,
+            musicaId: it.musicaId,
+            ordem: idx,
+            isReserva: Boolean(it.isReserva),
+            isPedidoCliente: false,
+          })),
+        },
+      }
+    )
+    return {
+      ...res,
+      itens: (res.itens || []).map((it) => ({
+        ...it,
+        tipos: Array.isArray(it.tipos) ? it.tipos : parseTipos(it.tipos),
+      })),
+    }
+  }
+
+  async obterRepertorioEvento(eventoId: string): Promise<EventoRepertorio> {
+    const res = await apiRequest<EventoRepertorio & { itens: Array<RepertorioItem & { tipos?: string | TipoRepertorio[] }> }>(
+      `/eventos/${eventoId}/repertorio`
+    )
+    return {
+      ...res,
+      itens: (res.itens || []).map((it) => ({
+        ...it,
+        tipos: Array.isArray(it.tipos) ? it.tipos : parseTipos(it.tipos),
+      })),
+    }
+  }
+
+  async copiarModeloParaEvento(eventoId: string, tipo: TipoRepertorio): Promise<EventoRepertorio> {
+    const res = await apiRequest<EventoRepertorio & { itens: Array<RepertorioItem & { tipos?: string | TipoRepertorio[] }> }>(
+      `/eventos/${eventoId}/repertorio/copiar-modelo/${tipo}`,
+      { method: 'POST' }
+    )
+    return {
+      ...res,
+      itens: (res.itens || []).map((it) => ({
+        ...it,
+        tipos: Array.isArray(it.tipos) ? it.tipos : parseTipos(it.tipos),
+      })),
+    }
+  }
+
+  async salvarRepertorioEvento(
+    eventoId: string,
+    tipoRepertorio: TipoRepertorio | null | undefined,
+    blocos: RepertorioBloco[],
+    itens: RepertorioItem[]
+  ): Promise<EventoRepertorio> {
+    const res = await apiRequest<EventoRepertorio & { itens: Array<RepertorioItem & { tipos?: string | TipoRepertorio[] }> }>(
+      `/eventos/${eventoId}/repertorio`,
+      {
+        method: 'PUT',
+        data: {
+          tipoRepertorio: tipoRepertorio || null,
+          blocos: blocos.map((b, idx) => ({ tempId: b.id, nome: b.nome, ordem: idx })),
+          itens: itens.map((it, idx) => ({
+            blocoRef: it.blocoId,
+            musicaId: it.musicaId,
+            ordem: idx,
+            isReserva: Boolean(it.isReserva),
+            isPedidoCliente: Boolean(it.isPedidoCliente),
+          })),
+        },
+      }
+    )
+    return {
+      ...res,
+      itens: (res.itens || []).map((it) => ({
+        ...it,
+        tipos: Array.isArray(it.tipos) ? it.tipos : parseTipos(it.tipos),
+      })),
+    }
   }
 }
 

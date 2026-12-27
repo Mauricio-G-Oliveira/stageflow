@@ -70,6 +70,9 @@ public class Evento {
     @Column(columnDefinition = "TEXT")
     private String repertorioPdfUrl;
 
+    @Column(name = "tipo_repertorio", length = 10)
+    private String tipoRepertorio;
+
     @Column(name = "tenant_id", nullable = false)
     private String tenantId;
 
@@ -175,6 +178,9 @@ public class Evento {
 
     public String getRepertorioPdfUrl() { return repertorioPdfUrl; }
     public void setRepertorioPdfUrl(String repertorioPdfUrl) { this.repertorioPdfUrl = repertorioPdfUrl; }
+
+    public String getTipoRepertorio() { return tipoRepertorio; }
+    public void setTipoRepertorio(String tipoRepertorio) { this.tipoRepertorio = tipoRepertorio; }
 
     public String getTenantId() { return tenantId; }
     public void setTenantId(String tenantId) { this.tenantId = tenantId; }

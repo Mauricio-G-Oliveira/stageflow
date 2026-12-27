@@ -50,6 +50,7 @@ interface BackendEvento {
   temConsumacao?: boolean
   repertorioPdfNome?: string
   repertorioPdfUrl?: string
+  tipoRepertorio?: string
   createdAt?: string
 }
 
@@ -59,11 +60,15 @@ function fromBackend(b: BackendEvento): Evento {
   const comissaoValor = b.comissaoValor !== undefined && b.comissaoValor !== null
     ? Number(b.comissaoValor)
     : Number((cacheTotal * 0.1).toFixed(2))
+  const tipoRep = b.tipoRepertorio === 'A' || b.tipoRepertorio === 'B' || b.tipoRepertorio === 'C'
+    ? b.tipoRepertorio
+    : undefined
 
   return {
     id: b.id,
     titulo: b.titulo,
     tipoEvento: (b.tipoEvento || 'geral') as TipoEvento,
+    tipoRepertorio: tipoRep,
     data: b.dataEvento,
     status: statusLower,
     horarioMontagem: b.horarioMontagem || '18:00',
@@ -104,6 +109,7 @@ function toBackend(p: Partial<NovoEventoPayload>) {
   return {
     titulo: p.titulo,
     tipoEvento: p.tipoEvento || 'geral',
+    tipoRepertorio: p.tipoRepertorio || null,
     dataEvento: p.data,
     status: (p.status || 'confirmado').toUpperCase(),
     horarioMontagem: p.horarioMontagem || '18:00',

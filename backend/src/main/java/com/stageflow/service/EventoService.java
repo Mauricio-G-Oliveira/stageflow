@@ -63,6 +63,7 @@ public class EventoService {
         existente.setTemConsumacao(atualizacao.getTemConsumacao());
         existente.setRepertorioPdfNome(atualizacao.getRepertorioPdfNome());
         existente.setRepertorioPdfUrl(atualizacao.getRepertorioPdfUrl());
+        existente.setTipoRepertorio(atualizacao.getTipoRepertorio());
 
         return eventoRepository.save(existente);
     }

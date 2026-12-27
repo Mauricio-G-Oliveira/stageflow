@@ -29,6 +29,7 @@ export interface Evento {
   id: string
   titulo: string
   tipoEvento: TipoEvento
+  tipoRepertorio?: 'A' | 'B' | 'C'
   data: string // YYYY-MM-DD
   status: StatusEvento
 
